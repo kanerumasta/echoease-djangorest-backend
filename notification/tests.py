@@ -102,8 +102,8 @@ class NotificationModelTestCase(TestCase):
         notifications = Notification.objects.all()
 
         # Assert that the first notification is unread
-        self.assertEqual(notifications[0], notification_1)
-        self.assertEqual(notifications[1], notification_2)
+        self.assertEqual(notifications[0], notification_2)
+        self.assertEqual(notifications[1], notification_1)
         self.assertEqual(notifications[2], notification_3)
 
     def test_create_notification_without_booking(self):

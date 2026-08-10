@@ -343,6 +343,7 @@ def create_admin_view(request):
             user = form.save()
             user.is_superuser = True  # Set the user as an admin
             user.is_staff = True  # Admins should also be staff
+            user.role = UserAccount.Role.ADMIN
             user.save()
             messages.success(request, 'Admin user created successfully!')
             return redirect('admin_users')

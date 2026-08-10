@@ -2,7 +2,6 @@ from django.shortcuts import get_object_or_404, get_list_or_404
 from django.contrib.auth.models import AnonymousUser
 from django.db.models import Q,Avg, Count, When, IntegerField, Case
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.conf import settings
 import requests
 import time
 
@@ -11,7 +10,6 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.response import Response
 from rest_framework import status, pagination
 from rest_framework.permissions import IsAuthenticated, IsAdminUser,AllowAny
-from rest_framework.exceptions import ValidationError
 from .models import (ArtistApplication, Artist, Genre, IDType, ConnectionRequest, PortfolioItemMedia)
 from booking.models import Booking
 from .permissions import IsArtist
@@ -21,7 +19,6 @@ from django.db.models import Min
 from notification.utils import notify_new_sent_request, notify_accepted_request
 import time
 from notification.models import Notification
-from django.core.mail import send_mail
 
 
 
@@ -70,7 +67,14 @@ class ArtistView(APIView):
     def patch(self, request):
         artist_id = request.data.get('artist_id')
         artist = get_object_or_404(Artist, id = artist_id)
-        serializer = ArtistSerializer(artist, data = request.data,partial = True)
+        if artist.user_id != request.user.id and not request.user.is_staff:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        serializer = ArtistSerializer(
+            artist,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
         if serializer.is_valid():
             serializer.save()
             return Response(status=status.HTTP_200_OK)
@@ -79,15 +83,23 @@ class ArtistView(APIView):
 
 
     def post(self, request):
-        data = request.data
-        serializer = ArtistApplicationSerializer(data = data)
-        try:
-            if serializer.is_valid(raise_exception=True):
-                serializer.save()
-                return Response(serializer.data, status = status.HTTP_201_CREATED)
-        except ValidationError as e:
-            print(e)
-            return Response(serializer.errors, status = status.HTTP_400_BAD_REQUEST)
+        if Artist.objects.filter(user=request.user).exists():
+            return Response(
+                {'detail': 'An artist profile already exists for this account.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if ArtistApplication.objects.filter(
+            user=request.user,
+            status='under_review',
+        ).exists():
+            return Response(
+                {'detail': 'An artist application is already under review.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        serializer = ArtistApplicationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save(user=request.user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def get(self, request, pk=None, slug=None):
         current = request.GET.get('current', 'False').lower() == 'true'
@@ -352,83 +364,51 @@ class ArtistApplicationView(APIView):
                 return Response({'message':'You already have an artist application'},status=status.HTTP_400_BAD_REQUEST)
             else:
                 return Response(status=status.HTTP_204_NO_CONTENT)
-        try:
-            applications = ArtistApplication.objects.all()
-            serializer = ArtistApplicationSerializer(applications, many = True,context={'request':request})
-            return Response(serializer.data, status = status.HTTP_200_OK)
-        except Exception as e:
-            print(e)
-            return Response(status=status.HTTP_400_BAD_REQUEST)
+        if not request.user.is_staff:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        applications = ArtistApplication.objects.all()
+        serializer = ArtistApplicationSerializer(
+            applications,
+            many=True,
+            context={'request': request},
+        )
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
-    # def post(self, request):
-    #     #check user is verified here
-    #     try:
-    #         user = request.user
-    #         application = ArtistApplication.objects.filter(user = user)
-    #         if application.exists():
-    #             return Response({'message':'You already have an artist application.'},status = status.HTTP_409_CONFLICT)
-    #         serializer = ArtistApplicationSerializer(data = request.data,context={'request':request})
-    #         if serializer.is_valid():
-    #             serializer.save(user=user)
-    #             return Response(serializer.data, status = status.HTTP_201_CREATED)
-    #         print(serializer.errors)
-    #         return Response(serializer.errors, status= status.HTTP_400_BAD_REQUEST)
-    #     except Exception as e:
-    #         print(e)
-    #         return Response(status = status.HTTP_500_INTERNAL_SERVER_ERROR)
     def post(self, request):
-        #check user is verified here
-        try:
-            user = request.user
-            artist = Artist.objects.filter(user = user)
-            if artist.exists():
-                return Response({'message':'Youre already an artist.'},status = status.HTTP_409_CONFLICT)
-            serializer = ArtistApplicationSerializer(data = request.data,context={'request':request})
-            if serializer.is_valid():
-                new_artist = serializer.save(user=user)
-                new_artist.set_account_number(new_artist.account_number)
-                new_artist.account_number = ""
-                new_artist.save()
-                user.role = 'artist'
-                user.save()
-
-                Notification.objects.create(
-                user=user,
-                notification_type="application_accepted",
-                title=f"Welcome to EchoEase, {user.first_name} {user.last_name}",
-                description="We’re pleased to inform you that your application has been approved. Congratulations on joining EchoEase as an official Echoee! Your talent is now part of a vibrant community of artists. Start connecting with fans and venues, and showcase your music on a platform designed to elevate your artistry. Welcome aboard!"
-
+        user = request.user
+        if Artist.objects.filter(user=user).exists():
+            return Response(
+                {'detail': 'An artist profile already exists for this account.'},
+                status=status.HTTP_409_CONFLICT,
             )
-
-
-
-
-            # Send email to the user notifying them of their approval\
-
-                subject =  'Echoease Artist Application Approval'
-                message = f'Your artist application has been approved.'
-                send_mail(
-                    subject=subject,
-                    message=message,
-                    from_email=settings.DEFAULT_FROM_EMAIL,
-                    recipient_list=[user.email],
-                    fail_silently=True
-                    )
-                return Response(serializer.data, status = status.HTTP_201_CREATED)
-            print(serializer.errors)
-            return Response(serializer.errors, status= status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            print(e)
-            return Response(status = status.HTTP_500_INTERNAL_SERVER_ERROR)
+        if ArtistApplication.objects.filter(user=user, status='under_review').exists():
+            return Response(
+                {'detail': 'An artist application is already under review.'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        serializer = ArtistApplicationSerializer(
+            data=request.data,
+            context={'request': request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save(user=user)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
 
     def patch(self, request, id):
-            user = request.user
-            application = get_object_or_404(ArtistApplication, id=id)
-            serializer = ArtistApplicationSerializer(application, data = request.data, partial = True)
-            if serializer.is_valid():
-                serializer.save()
-                return Response(status=status.HTTP_204_NO_CONTENT)
-            return Response({'error':'uploading video failed'},status=status.HTTP_400_BAD_REQUEST)
+        application = get_object_or_404(ArtistApplication, id=id)
+        if application.user_id != request.user.id and not request.user.is_staff:
+            return Response(status=status.HTTP_403_FORBIDDEN)
+        if application.status != 'under_review' and not request.user.is_staff:
+            return Response(status=status.HTTP_409_CONFLICT)
+        serializer = ArtistApplicationSerializer(
+            application,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class GenreView(APIView):

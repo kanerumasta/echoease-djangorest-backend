@@ -54,4 +54,4 @@ class Notification(models.Model):
         self.save()
 
     class Meta:
-        ordering = ['is_read','-created_at']
+        ordering = ['is_read', '-created_at', '-pk']

@@ -3,6 +3,7 @@ from cloudinary.models import CloudinaryField
 from django.contrib.auth.models import BaseUserManager, AbstractBaseUser, PermissionsMixin
 from cryptography.fernet import Fernet
 from django.conf import settings
+import uuid
 
 from .validators import date_not_future
 
@@ -41,6 +42,18 @@ class UserAccountManager(BaseUserManager):
 
 
 class UserAccount(AbstractBaseUser, PermissionsMixin):
+    class Role(models.TextChoices):
+        CLIENT = 'client', 'Client'
+        ARTIST = 'artist', 'Artist'
+        MODERATOR = 'moderator', 'Moderator'
+        ADMIN = 'admin', 'Administrator'
+
+    class Category(models.TextChoices):
+        BAR_OWNER = 'bar_owner', 'Bar Owner'
+        REGULAR = 'regular', 'Regular'
+        EVENT_ORGANIZER = 'event_organizer', 'Event Organizer'
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     first_name = models.CharField(max_length=255)
     last_name = models.CharField(max_length=255, null=True, blank=True)
     email = models.EmailField(
@@ -58,13 +71,11 @@ class UserAccount(AbstractBaseUser, PermissionsMixin):
 
 
     # Roles
-    Roles = (('artist', 'Artist'), ('client', 'Client'), ('admin', 'Admin'))
-    role = models.CharField(choices=Roles, default='client',
+    role = models.CharField(choices=Role.choices, default=Role.CLIENT,
                             max_length=20, null=True, blank=True)
     joined = models.DateField(auto_now_add=True)
     modified = models.DateField(auto_now=True)
-    Categories = (('bar_owner', 'Bar Owner'), ('regular', 'Regular'), ('event_organizer', 'Event Organizer'))
-    category = models.CharField(max_length=50,choices=Categories, default='regular')
+    category = models.CharField(max_length=50, choices=Category.choices, default=Category.REGULAR)
     is_roled = models.BooleanField(default=False)
     business_name = models.CharField(max_length=255, null=True, blank=True)
     business_image = models.ImageField(upload_to='images/',null=True, blank=True)
@@ -95,11 +106,17 @@ class UserAccount(AbstractBaseUser, PermissionsMixin):
 
     @property
     def is_client(self):
-        return self.role == 'client'
+        return self.role == self.Role.CLIENT
+
+    @property
+    def is_moderator(self):
+        return self.is_superuser or (
+            self.is_staff and self.role in {self.Role.MODERATOR, self.Role.ADMIN}
+        )
 
     @property
     def full_name(self):
-        return f'{self.first_name} {self.last_name}'
+        return ' '.join(part for part in (self.first_name, self.last_name) if part).strip()
 
     def decrease_reputation(self, points=5):
         """Decrease reputation score but prevent it from going below zero."""
@@ -129,6 +146,10 @@ class UserAccount(AbstractBaseUser, PermissionsMixin):
 
 
 class Profile(models.Model):
+    class Visibility(models.TextChoices):
+        PUBLIC = 'public', 'Public'
+        PRIVATE = 'private', 'Private'
+
     profile_image = models.ImageField(upload_to="images/profiles/", null=True, blank=True)
     dob = models.DateField(blank=True, null=True, validators=[date_not_future])
     gender = models.CharField(max_length=20, null=True, blank=True)
@@ -151,13 +172,43 @@ class Profile(models.Model):
     #new fields
     nationality = models.CharField(max_length=50, default="filipino")
     language = models.CharField(max_length=255, null=True, blank=True)
+    bio = models.CharField(max_length=500, blank=True, default='')
+    visibility = models.CharField(
+        max_length=20,
+        choices=Visibility.choices,
+        default=Visibility.PUBLIC,
+    )
+    show_location = models.BooleanField(default=False)
+    show_social_links = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 
 
 
     def __str__(self):
-        return f'P-{self.user}'
+        return f'P-{self.user}' if self.user_id else f'P-{self.pk}'
+
+    def calculate_completion(self):
+        required_values = (
+            self.user.first_name if self.user_id else None,
+            self.user.last_name if self.user_id else None,
+            self.dob,
+            self.phone,
+            self.country,
+            self.province,
+            self.municipality,
+        )
+        return all(bool(value) for value in required_values)
+
+    def refresh_completion(self, *, save=True):
+        complete = self.calculate_completion()
+        changed = self.is_complete != complete
+        self.is_complete = complete
+        if save and changed:
+            self.save(update_fields=('is_complete', 'updated_at'))
+        return complete
 
     class Meta:
         ordering = ['user']

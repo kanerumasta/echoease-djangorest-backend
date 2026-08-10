@@ -18,6 +18,14 @@ class CustomAdminAuthorizationTest(TestCase):
             first_name="Staff",
             last_name="Member",
         )
+        self.moderator = UserAccount.objects.create_user(
+            email="moderator-admin-test@example.com",
+            password=self.password,
+            first_name="Safety",
+            last_name="Moderator",
+            role=UserAccount.Role.MODERATOR,
+            is_staff=True,
+        )
 
     def test_anonymous_and_non_staff_users_cannot_open_custom_admin(self):
         anonymous = self.client.get("/myadmin/admin-dashboard")
@@ -42,6 +50,21 @@ class CustomAdminAuthorizationTest(TestCase):
         self.client.force_login(self.staff)
         response = self.client.post(f"/myadmin/delete_admin/{self.staff.pk}/")
         self.assertEqual(response.status_code, 400)
+        self.assertTrue(UserAccount.objects.filter(pk=self.staff.pk).exists())
+
+    def test_moderator_cannot_manage_superusers_or_view_revenue(self):
+        self.client.force_login(self.moderator)
+
+        for path in (
+            "/myadmin/admin_users/",
+            "/myadmin/create_admin/",
+            "/myadmin/revenue/",
+        ):
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 302)
+
+        response = self.client.post(f"/myadmin/delete_admin/{self.staff.pk}/")
+        self.assertEqual(response.status_code, 302)
         self.assertTrue(UserAccount.objects.filter(pk=self.staff.pk).exists())
 
 # Create your tests here.

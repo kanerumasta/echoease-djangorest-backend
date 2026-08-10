@@ -1,4 +1,5 @@
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import user_passes_test
 from django.urls import path
 
 from .views import (
@@ -27,6 +28,10 @@ from .views import (
 
 
 staff = staff_member_required
+superuser = user_passes_test(
+    lambda user: user.is_active and user.is_superuser,
+    login_url='/admin/login/',
+)
 
 urlpatterns = [
     path("admin-dashboard", staff(DashboardView.as_view()), name="admin-dashboard"),
@@ -38,7 +43,7 @@ urlpatterns = [
     ),
     path(
         "disputes/<int:dispute_id>/refund/",
-        staff(refund_payment_view),
+        superuser(refund_payment_view),
         name="refund_payment",
     ),
     path(
@@ -83,17 +88,17 @@ urlpatterns = [
         staff(ignore_portfolio_item),
         name="ignore_portfolio_item",
     ),
-    path("revenue/", staff(revenue_details), name="revenue-details"),
-    path("admin_users/", staff(admin_users_management), name="admin_users"),
-    path("create_admin/", staff(create_admin_view), name="create_admin"),
+    path("revenue/", superuser(revenue_details), name="revenue-details"),
+    path("admin_users/", superuser(admin_users_management), name="admin_users"),
+    path("create_admin/", superuser(create_admin_view), name="create_admin"),
     path(
         "edit_admin/<int:user_id>/",
-        staff(edit_admin_view),
+        superuser(edit_admin_view),
         name="edit_admin",
     ),
     path(
         "delete_admin/<int:user_id>/",
-        staff(delete_admin_view),
+        superuser(delete_admin_view),
         name="delete_admin",
     ),
     path("chats/", staff(chat_support_list), name="chat_list"),

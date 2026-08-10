@@ -291,6 +291,105 @@ paths:
               schema:
                 $ref: '#/components/schemas/Detail'
           description: ''
+  /api/v2/users/{public_id}/:
+    get:
+      operationId: users_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - users
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicAccount'
+          description: ''
+        '404':
+          description: No response body
+  /api/v2/users/me/:
+    get:
+      operationId: users_me_retrieve
+      tags:
+      - users
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivateAccount'
+          description: ''
+    patch:
+      operationId: users_me_partial_update
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAccountUpdate'
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivateAccount'
+          description: ''
+  /api/v2/users/me/profile/:
+    get:
+      operationId: users_me_profile_retrieve
+      tags:
+      - users
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivateProfile'
+          description: ''
+    patch:
+      operationId: users_me_profile_partial_update
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPrivateProfile'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPrivateProfile'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPrivateProfile'
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrivateProfile'
+          description: ''
 components:
   schemas:
     Account:
@@ -374,6 +473,32 @@ components:
           type: string
       required:
       - csrf_token
+    Capabilities:
+      type: object
+      properties:
+        can_apply_as_artist:
+          type: boolean
+        can_manage_artist_profile:
+          type: boolean
+        can_moderate:
+          type: boolean
+        can_access_admin:
+          type: boolean
+      required:
+      - can_access_admin
+      - can_apply_as_artist
+      - can_manage_artist_profile
+      - can_moderate
+    CategoryEnum:
+      enum:
+      - bar_owner
+      - regular
+      - event_organizer
+      type: string
+      description: |-
+        * `bar_owner` - Bar Owner
+        * `regular` - Regular
+        * `event_organizer` - Event Organizer
     ClientTypeEnum:
       enum:
       - web
@@ -488,6 +613,313 @@ components:
       - new_password_retype
       - token
       - uid
+    PatchedAccountUpdate:
+      type: object
+      properties:
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+    PatchedPrivateProfile:
+      type: object
+      properties:
+        profile_image:
+          type: string
+          format: uri
+          nullable: true
+        bio:
+          type: string
+          maxLength: 500
+        dob:
+          type: string
+          format: date
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+          maxLength: 20
+        phone:
+          type: string
+          nullable: true
+          maxLength: 20
+        country:
+          type: string
+          nullable: true
+          maxLength: 255
+        province:
+          type: string
+          nullable: true
+          maxLength: 255
+        municipality:
+          type: string
+          nullable: true
+          maxLength: 255
+        brgy:
+          type: string
+          nullable: true
+          maxLength: 60
+        street:
+          type: string
+          nullable: true
+          maxLength: 255
+        zipcode:
+          type: string
+          nullable: true
+          maxLength: 10
+        nationality:
+          type: string
+          maxLength: 50
+        language:
+          type: string
+          nullable: true
+          maxLength: 255
+        fb_page:
+          type: string
+          nullable: true
+          maxLength: 255
+        visibility:
+          $ref: '#/components/schemas/VisibilityEnum'
+        show_location:
+          type: boolean
+        show_social_links:
+          type: boolean
+        is_complete:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PrivateAccount:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+          nullable: true
+        role:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        category:
+          allOf:
+          - $ref: '#/components/schemas/CategoryEnum'
+          readOnly: true
+        joined:
+          type: string
+          format: date
+          readOnly: true
+        account_status:
+          type: string
+          readOnly: true
+        profile_complete:
+          type: boolean
+          readOnly: true
+        capabilities:
+          allOf:
+          - $ref: '#/components/schemas/Capabilities'
+          readOnly: true
+      required:
+      - account_status
+      - capabilities
+      - category
+      - email
+      - first_name
+      - joined
+      - last_name
+      - profile_complete
+      - public_id
+      - role
+    PrivateProfile:
+      type: object
+      properties:
+        profile_image:
+          type: string
+          format: uri
+          nullable: true
+        bio:
+          type: string
+          maxLength: 500
+        dob:
+          type: string
+          format: date
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+          maxLength: 20
+        phone:
+          type: string
+          nullable: true
+          maxLength: 20
+        country:
+          type: string
+          nullable: true
+          maxLength: 255
+        province:
+          type: string
+          nullable: true
+          maxLength: 255
+        municipality:
+          type: string
+          nullable: true
+          maxLength: 255
+        brgy:
+          type: string
+          nullable: true
+          maxLength: 60
+        street:
+          type: string
+          nullable: true
+          maxLength: 255
+        zipcode:
+          type: string
+          nullable: true
+          maxLength: 10
+        nationality:
+          type: string
+          maxLength: 50
+        language:
+          type: string
+          nullable: true
+          maxLength: 255
+        fb_page:
+          type: string
+          nullable: true
+          maxLength: 255
+        visibility:
+          $ref: '#/components/schemas/VisibilityEnum'
+        show_location:
+          type: boolean
+        show_social_links:
+          type: boolean
+        is_complete:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - is_complete
+      - updated_at
+    PublicAccount:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+        role:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        business_name:
+          type: string
+          readOnly: true
+          nullable: true
+        production_page:
+          type: string
+          readOnly: true
+          nullable: true
+        business_image:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        reputation_score:
+          type: integer
+          readOnly: true
+        joined:
+          type: string
+          format: date
+          readOnly: true
+        profile:
+          allOf:
+          - $ref: '#/components/schemas/PublicProfile'
+          readOnly: true
+      required:
+      - business_image
+      - business_name
+      - display_name
+      - joined
+      - production_page
+      - profile
+      - public_id
+      - reputation_score
+      - role
+    PublicLocation:
+      type: object
+      properties:
+        country:
+          type: string
+          nullable: true
+        province:
+          type: string
+          nullable: true
+        municipality:
+          type: string
+          nullable: true
+      required:
+      - country
+      - municipality
+      - province
+    PublicProfile:
+      type: object
+      properties:
+        profile_image:
+          type: string
+          format: uri
+          nullable: true
+        bio:
+          type: string
+          maxLength: 500
+        language:
+          type: string
+          nullable: true
+          maxLength: 255
+        location:
+          allOf:
+          - $ref: '#/components/schemas/PublicLocation'
+          readOnly: true
+        social_links:
+          allOf:
+          - $ref: '#/components/schemas/PublicSocialLinks'
+          readOnly: true
+      required:
+      - location
+      - social_links
+    PublicSocialLinks:
+      type: object
+      properties:
+        facebook:
+          type: string
+          nullable: true
+      required:
+      - facebook
     Refresh:
       type: object
       properties:
@@ -528,14 +960,16 @@ components:
       - password_retype
     RoleEnum:
       enum:
-      - artist
       - client
+      - artist
+      - moderator
       - admin
       type: string
       description: |-
-        * `artist` - Artist
         * `client` - Client
-        * `admin` - Admin
+        * `artist` - Artist
+        * `moderator` - Moderator
+        * `admin` - Administrator
     TokenAction:
       type: object
       properties:
@@ -550,6 +984,14 @@ components:
       required:
       - token
       - uid
+    VisibilityEnum:
+      enum:
+      - public
+      - private
+      type: string
+      description: |-
+        * `public` - Public
+        * `private` - Private
   securitySchemes:
     sessionJwtAuth:
       type: http

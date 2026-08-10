@@ -185,10 +185,10 @@ class ProfileView(APIView):
         if pk:
             user = get_object_or_404(UserAccount, pk = pk)
             profile = get_object_or_404(Profile,user = user)
-            serializer = ProfileSerializer(profile)
+            serializer = ProfileSerializer(profile, context={'request': request})
             return Response(serializer.data, status=status.HTTP_200_OK)
         profile = get_object_or_404(Profile,user = request.user)
-        serializer = ProfileSerializer(profile)
+        serializer = ProfileSerializer(profile, context={'request': request})
         return Response(serializer.data, status=status.HTTP_200_OK)
 
 
@@ -196,7 +196,12 @@ class ProfileView(APIView):
     def put(self, request):
         try:
             profile = get_object_or_404(Profile, user = request.user)
-            serializer = ProfileSerializer(profile, data = request.data, partial=True)
+            serializer = ProfileSerializer(
+                profile,
+                data=request.data,
+                partial=True,
+                context={'request': request},
+            )
             if serializer.is_valid():
                 serializer.save()
                 profile.is_complete = True
@@ -214,7 +219,12 @@ class ProfileView(APIView):
             user = request.user
             profile = get_object_or_404(Profile, user = user)
             data = request.data
-            serializer = ProfileSerializer(profile,data = data, partial = True)
+            serializer = ProfileSerializer(
+                profile,
+                data=data,
+                partial=True,
+                context={'request': request},
+            )
             if serializer.is_valid():
                 serializer.save()
                 return Response(status = status.HTTP_200_OK)

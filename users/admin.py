@@ -10,19 +10,21 @@ class ProfileAdmin(admin.ModelAdmin):
     list_display_links = ('pk', '__str__')
 
 class UserAccountAdmin(admin.ModelAdmin):
-    list_display = ('pk','__str__','first_name', 'last_name','role','is_active')
+    list_display = (
+        'pk', '__str__', 'email', 'role', 'is_active', 'is_staff', 'is_suspended'
+    )
     list_display_links = ('__str__',)
+    list_filter = ('role', 'is_active', 'is_staff', 'is_suspended', 'is_deactivated')
+    search_fields = ('email', 'first_name', 'last_name', 'public_id')
+    readonly_fields = ('public_id', 'last_login', 'joined', 'modified')
+    exclude = ('password',)
     actions = ['suspend','unsuspend']
 
     def suspend(self, request,queryset):
-        for user in queryset:
-            user.status = "inactive"
-            user.save()
+        queryset.filter(is_superuser=False).update(is_suspended=True)
 
     def unsuspend(self, request, queryset):
-        for user in queryset:
-            user.status = 'active'
-            user.save()
+        queryset.update(is_suspended=False)
 
 admin.site.register(Profile,ProfileAdmin)
 admin.site.register(UserAccount, UserAccountAdmin)

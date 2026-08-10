@@ -123,21 +123,16 @@ class ArtistApplicationSerializer(serializers.ModelSerializer):
     )
 
     class Meta:
-        model = Artist
+        model = ArtistApplication
         fields = [
-            'bio','slug','genres','stage_name','user',"id",
-            'fb_link','instagram','twitter','spotify','youtube',
-            'channel_code','account_holder_name','account_number',
+            'id', 'status', 'bio', 'stage_name', 'genres',
+            'sample_video1', 'sample_video2', 'sample_video3',
+            'fb_link', 'instagram', 'twitter', 'spotify', 'youtube',
+            'idol', 'years_experience',
+            'award_image1', 'award_image2', 'award_image3',
+            'id_type', 'front_id', 'back_id', 'created', 'updated',
         ]
-
-    def create(self, validated_data):
-        user = validated_data.pop('user')
-        genres = validated_data.pop('genres',[])
-
-        artist = Artist.objects.create(user=user, **validated_data)
-        artist.genres.set(genres)
-
-        return artist
+        read_only_fields = ('id', 'status', 'created', 'updated')
 
 class IDTypeSerializer(serializers.ModelSerializer):
     class Meta:

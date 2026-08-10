@@ -4,6 +4,22 @@ from datetime import datetime
 from artists.models import ArtistApplication
 
 
+def _request_user(serializer):
+    request = serializer.context.get('request')
+    user = getattr(request, 'user', None)
+    return user if getattr(user, 'is_authenticated', False) else None
+
+
+def _is_profile_owner(serializer, profile):
+    user = _request_user(serializer)
+    return bool(user and profile.user_id == user.id)
+
+
+def _is_account_owner(serializer, account):
+    user = _request_user(serializer)
+    return bool(user and account.id == user.id)
+
+
 class ProfileSerializer(ModelSerializer):
     dob = DateField(input_formats=["%Y-%m-%d"])
     class Meta:
@@ -12,14 +28,30 @@ class ProfileSerializer(ModelSerializer):
 
     def to_representation(self, instance):
         representation =  super().to_representation(instance)
-        representation['complete_address'] = f'{instance.street}, {instance.brgy}, {instance.municipality}, {instance.province}, {instance.country}'
-        representation['phone'] = f'+63{instance.phone}'
-        if instance.dob:
-            representation['formatted_dob'] = instance.dob and instance.dob.strftime('%B, %d, %Y')
-        else:
-            representation['dob'] = None
+        if _is_profile_owner(self, instance):
+            representation['complete_address'] = ', '.join(
+                value for value in (
+                    instance.street,
+                    instance.brgy,
+                    instance.municipality,
+                    instance.province,
+                    instance.country,
+                ) if value
+            )
+            if instance.dob:
+                representation['formatted_dob'] = instance.dob.strftime('%B, %d, %Y')
+            return representation
 
-        return representation
+        public_fields = {'id', 'profile_image', 'bio', 'language'}
+        if instance.show_location:
+            public_fields.update({'country', 'province', 'municipality'})
+        if instance.show_social_links:
+            public_fields.add('fb_page')
+        return {
+            field: value
+            for field, value in representation.items()
+            if field in public_fields
+        }
 
 class UserAccountSerializer (ModelSerializer):
     profile = ProfileSerializer()
@@ -58,7 +90,25 @@ class UserAccountSerializer (ModelSerializer):
     def to_representation(self, instance):
         representation =  super().to_representation(instance)
         representation['fullname'] = f'{instance.first_name} {instance.last_name}'
-        return representation
+        if _is_account_owner(self, instance):
+            return representation
+        public_fields = {
+            'id',
+            'first_name',
+            'last_name',
+            'fullname',
+            'role',
+            'profile',
+            'production_page',
+            'business_name',
+            'business_image',
+            'reputation_score',
+        }
+        return {
+            field: value
+            for field, value in representation.items()
+            if field in public_fields
+        }
 
 
 class UserProfileSerializer(ModelSerializer):
@@ -73,7 +123,25 @@ class UserProfileSerializer(ModelSerializer):
     def to_representation(self, instance):
         representation =  super().to_representation(instance)
         representation['fullname'] = f'{instance.first_name} {instance.last_name}'
-        return representation
+        if _is_account_owner(self, instance):
+            return representation
+        public_fields = {
+            'id',
+            'first_name',
+            'last_name',
+            'fullname',
+            'role',
+            'profile',
+            'production_page',
+            'business_name',
+            'business_image',
+            'reputation_score',
+        }
+        return {
+            field: value
+            for field, value in representation.items()
+            if field in public_fields
+        }
 
 class ChangeNameSerializer(ModelSerializer):
     class Meta:
