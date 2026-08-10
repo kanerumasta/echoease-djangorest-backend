@@ -828,6 +828,225 @@ paths:
               schema:
                 $ref: '#/components/schemas/Detail'
           description: ''
+  /api/v2/schedule/artists/{public_id}/calendar/:
+    get:
+      operationId: schedule_artists_calendar_retrieve
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+        description: Number of days, from 1 through 31.
+      - in: query
+        name: from
+        schema:
+          type: string
+          format: date
+        description: First date; defaults to today.
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - schedule
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCalendar'
+          description: ''
+  /api/v2/schedule/me/availability/:
+    get:
+      operationId: schedule_me_availability_list
+      tags:
+      - schedule
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WeeklyAvailability'
+          description: ''
+    post:
+      operationId: schedule_me_availability_create
+      tags:
+      - schedule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeeklyAvailability'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WeeklyAvailability'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WeeklyAvailability'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyAvailability'
+          description: ''
+  /api/v2/schedule/me/availability/{public_id}/:
+    patch:
+      operationId: schedule_me_availability_partial_update
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - schedule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedWeeklyAvailability'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedWeeklyAvailability'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedWeeklyAvailability'
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyAvailability'
+          description: ''
+    delete:
+      operationId: schedule_me_availability_destroy
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - schedule
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/schedule/me/policy/:
+    get:
+      operationId: schedule_me_policy_retrieve
+      tags:
+      - schedule
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulePolicy'
+          description: ''
+    patch:
+      operationId: schedule_me_policy_partial_update
+      tags:
+      - schedule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSchedulePolicy'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSchedulePolicy'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSchedulePolicy'
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulePolicy'
+          description: ''
+  /api/v2/schedule/me/unavailable-dates/:
+    get:
+      operationId: schedule_me_unavailable_dates_list
+      tags:
+      - schedule
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UnavailableDateSerializerV2'
+          description: ''
+    post:
+      operationId: schedule_me_unavailable_dates_create
+      tags:
+      - schedule
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnavailableDateSerializerV2'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UnavailableDateSerializerV2'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UnavailableDateSerializerV2'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnavailableDateSerializerV2'
+          description: ''
+        '409':
+          description: No response body
+  /api/v2/schedule/me/unavailable-dates/{public_id}/:
+    delete:
+      operationId: schedule_me_unavailable_dates_destroy
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - schedule
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v2/users/{public_id}/:
     get:
       operationId: users_retrieve
@@ -1569,6 +1788,24 @@ components:
       - access_expires_in
       - account
       - session_id
+    DayOfWeekEnum:
+      enum:
+      - 0
+      - 1
+      - 2
+      - 3
+      - 4
+      - 5
+      - 6
+      type: integer
+      description: |-
+        * `0` - Sunday
+        * `1` - Monday
+        * `2` - Tuesday
+        * `3` - Wednesday
+        * `4` - Thursday
+        * `5` - Friday
+        * `6` - Saturday
     DecisionEnum:
       enum:
       - approve
@@ -1935,6 +2172,63 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+    PatchedSchedulePolicy:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        timezone:
+          type: string
+          maxLength: 64
+        minimum_notice_hours:
+          type: integer
+          maximum: 8760
+          minimum: 0
+        maximum_advance_days:
+          type: integer
+          maximum: 730
+          minimum: 1
+        buffer_minutes:
+          type: integer
+          maximum: 720
+          minimum: 0
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedWeeklyAvailability:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        day_of_week:
+          allOf:
+          - $ref: '#/components/schemas/DayOfWeekEnum'
+          minimum: -2147483648
+          maximum: 2147483647
+        day_name:
+          type: string
+          readOnly: true
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        is_enabled:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
     PayoutAccount:
       type: object
       properties:
@@ -2257,6 +2551,31 @@ components:
       - public_id
       - reputation_score
       - role
+    PublicCalendar:
+      type: object
+      properties:
+        artist_id:
+          type: string
+          format: uuid
+        timezone:
+          type: string
+        minimum_notice_hours:
+          type: integer
+        maximum_advance_days:
+          type: integer
+        buffer_minutes:
+          type: integer
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedDay'
+      required:
+      - artist_id
+      - buffer_minutes
+      - days
+      - maximum_advance_days
+      - minimum_notice_hours
+      - timezone
     PublicLocation:
       type: object
       properties:
@@ -2384,6 +2703,31 @@ components:
       - last_name
       - password
       - password_retype
+    ResolvedDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        windows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResolvedWindow'
+      required:
+      - date
+      - windows
+    ResolvedWindow:
+      type: object
+      properties:
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+      required:
+      - end_time
+      - start_time
     RoleEnum:
       enum:
       - client
@@ -2396,6 +2740,35 @@ components:
         * `artist` - Artist
         * `moderator` - Moderator
         * `admin` - Administrator
+    SchedulePolicy:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        timezone:
+          type: string
+          maxLength: 64
+        minimum_notice_hours:
+          type: integer
+          maximum: 8760
+          minimum: 0
+        maximum_advance_days:
+          type: integer
+          maximum: 730
+          minimum: 1
+        buffer_minutes:
+          type: integer
+          maximum: 720
+          minimum: 0
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - public_id
+      - updated_at
     StatusEnum:
       enum:
       - under_review
@@ -2422,6 +2795,27 @@ components:
       required:
       - token
       - uid
+    UnavailableDateSerializerV2:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        date:
+          type: string
+          format: date
+        reason:
+          type: string
+          maxLength: 255
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - date
+      - public_id
     VisibilityEnum:
       enum:
       - public
@@ -2430,6 +2824,45 @@ components:
       description: |-
         * `public` - Public
         * `private` - Private
+    WeeklyAvailability:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        day_of_week:
+          allOf:
+          - $ref: '#/components/schemas/DayOfWeekEnum'
+          minimum: -2147483648
+          maximum: 2147483647
+        day_name:
+          type: string
+          readOnly: true
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        is_enabled:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - day_name
+      - day_of_week
+      - end_time
+      - public_id
+      - start_time
+      - updated_at
   securitySchemes:
     sessionJwtAuth:
       type: http

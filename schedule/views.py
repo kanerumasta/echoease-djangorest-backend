@@ -2,9 +2,11 @@ from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework import status
 from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
 from django.shortcuts import get_object_or_404
 from artists.models import Artist
 from django.utils import timezone
+from django.db import IntegrityError
 
 from .models import Availability, RecurringPattern
 from datetime import datetime
@@ -18,58 +20,68 @@ from .serializers import (
 )
 
 class AvailabilityView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, *args, **kwargs):
-        artist_id = request.data.get('artist')
-        artist = get_object_or_404(Artist, id = artist_id)
-        serializer = AvailabilitySerializer()
+        artist = get_object_or_404(Artist, user=request.user)
+        serializer = AvailabilitySerializer(artist.availabilities.all(), many=True)
+        return Response(serializer.data)
 
     def post(self, request, *args, **kwargs):
-        artist_id = request.data.get('artist')
-        artist = get_object_or_404(Artist, id = artist_id)
+        artist = get_object_or_404(Artist, user=request.user)
         serializer = AvailabilitySerializer(data = request.data,context={'artist': artist})
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(artist=artist)
             return Response(serializer.data, status = status.HTTP_200_OK)
         return Response(serializer.errors, status =status.HTTP_400_BAD_REQUEST)
     def patch(self, request,availability_id, *args, **kwargs):
         artist = get_object_or_404(Artist, user=request.user)
-        availability = get_object_or_404(Availability, id = availability_id)
+        availability = get_object_or_404(Availability, id=availability_id, artist=artist)
         serializer = AvailabilitySerializer(availability,data = request.data, partial=True,context={'artist':artist})
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(artist=artist)
             return Response(status=status.HTTP_204_NO_CONTENT)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request,availability_id, *args, **kwargs):
-        availability = get_object_or_404(Availability, id=availability_id)
+        availability = get_object_or_404(
+            Availability, id=availability_id, artist__user=request.user
+        )
         availability.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class RecurringPatternView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def post(self, request, *args, **kwargs):
-        artist_id = request.data.get('artist')
-        artist = get_object_or_404(Artist, id = artist_id)
+        artist = get_object_or_404(Artist, user=request.user)
         serializer = RecurringPatternSerializer(data = request.data,context={'artist': artist})
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(artist=artist)
             return Response(serializer.data, status = status.HTTP_200_OK)
         return Response(serializer.errors, status = status.HTTP_400_BAD_REQUEST)
     def patch(self, request,recurring_id, *args, **kwargs):
         artist = get_object_or_404(Artist, user=request.user)
-        recurring_pattern = get_object_or_404(RecurringPattern, id = recurring_id)
+        recurring_pattern = get_object_or_404(
+            RecurringPattern, id=recurring_id, artist=artist
+        )
         serializer = RecurringPatternSerializer(recurring_pattern,data = request.data, partial=True,context={'artist':artist})
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(artist=artist)
             return Response(status=status.HTTP_204_NO_CONTENT)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     def delete(self, request,recurring_id, *args, **kwargs):
-        recurring = get_object_or_404(RecurringPattern, id = recurring_id)
+        recurring = get_object_or_404(
+            RecurringPattern, id=recurring_id, artist__user=request.user
+        )
         recurring.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 class ArtistTimeSlotView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, artist_id, date):
         artist = get_object_or_404(Artist,id=artist_id)
         try:
@@ -153,6 +165,8 @@ class ArtistTimeSlotView(APIView):
 
         return Response(new_time_slots, status=status.HTTP_200_OK)
 class ArtistScheduleView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, artist_id):
         artist = get_object_or_404(Artist, id = artist_id)
         availabilities = Availability.objects.filter(artist=artist)
@@ -187,6 +201,8 @@ class ArtistScheduleView(APIView):
 
         return Response(all_schedules, status=status.HTTP_200_OK)
 class ArtistWeekDaysAvailableView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, artist_id):
         artist = get_object_or_404(Artist, id=artist_id)
         weekdays_data = []
@@ -208,6 +224,8 @@ class ArtistWeekDaysAvailableView(APIView):
 
         return Response(weekdays_data, status=status.HTTP_200_OK)
 class ArtistUnavailableDatesView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def post(self, request):
         date = request.data.get('date','')
         artist = get_object_or_404(Artist, user = request.user)
@@ -216,27 +234,31 @@ class ArtistUnavailableDatesView(APIView):
         except ValueError:
             return Response({'error':'invalid date'}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            unavailable = UnavailableDate.objects.create(date=date_obj, artist = artist)
-            unavailable.save()
-            return Response(status=status.HTTP_201_CREATED)
-        except Exception as e:
-            return Response({'message':'error creating unavailable date'})
+            UnavailableDate.objects.create(date=date_obj, artist=artist)
+        except IntegrityError:
+            return Response(
+                {'message':'this date is already unavailable'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(status=status.HTTP_201_CREATED)
 
     def delete(self, request,id):
         artist = get_object_or_404(Artist, user=request.user)
-        unavailable_date = get_object_or_404(UnavailableDate, id=id)
+        unavailable_date = get_object_or_404(UnavailableDate, id=id, artist=artist)
         unavailable_date.delete()
         return Response(status=status.HTTP_200_OK)
 
 
     def get(self, request, artist_id=None, id=None):
         if id:
-            unavailable_date = get_object_or_404(UnavailableDate, id=id)
+            unavailable_date = get_object_or_404(
+                UnavailableDate, id=id, artist__user=request.user
+            )
             serializer = UnavailableDateSerializer(unavailable_date)
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         if artist_id:
-            artist = get_object_or_404(Artist , id=artist_id)
+            artist = get_object_or_404(Artist, id=artist_id, user=request.user)
             unavailable_dates = UnavailableDate.objects.filter(artist = artist)
             serializer = UnavailableDateSerializer(unavailable_dates, many=True)
             return Response(serializer.data, status=status.HTTP_200_OK)
@@ -248,6 +270,8 @@ class ArtistUnavailableDatesView(APIView):
 
 
 class CombinedAvailabilityView(APIView):
+    permission_classes = [IsAuthenticated]
+
     def get(self, request, artist_id):
         # Fetch all availabilities and recurring patterns for the given artist
         availabilities = Availability.objects.filter(artist_id=artist_id)
