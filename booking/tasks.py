@@ -5,13 +5,18 @@ from django.core.mail import send_mail
 import logging
 from django.conf import settings
 from notification.models import Notification
-from datetime import datetime, timedelta
+from django.db import transaction
 
 logger = logging.getLogger(__name__)
 
 @shared_task
 def send_payment_reminders():
-    due_bookings = Booking.objects.filter(is_completed=False, has_sent_payment_reminder=False, status='approved')
+    due_bookings = Booking.objects.filter(
+        is_completed=False,
+        has_sent_payment_reminder=False,
+        status=Booking.Status.APPROVED,
+        client__isnull=False,
+    )
     for booking in due_bookings:
         if booking.is_event_due:
             logger.info(f"Sending payment reminder for booking {booking.booking_reference}")
@@ -33,13 +38,34 @@ def send_payment_reminders():
             )
 
 @shared_task
-def expire_bookings(): #expire bookings that are not approved by artists
-    two_days_ago = datetime.now() - timedelta(days=2)
-    expired_bookings = Booking.objects.filter(is_completed=False, status='pending', created_at__lt=two_days_ago.date())
-    for booking in expired_bookings:
-
-        logger.info(f"Expiring booking {booking.booking_reference}")
-        logger.info(f"kani {booking.booking_reference}")
-        booking.status = 'expired'
-        booking.is_expired = True
-        booking.save()
+def expire_bookings():
+    current = timezone.now()
+    booking_ids = Booking.objects.filter(
+        is_completed=False,
+        status__in=(Booking.Status.PENDING, Booking.Status.AWAITING_DOWNPAYMENT),
+        expires_at__isnull=False,
+        expires_at__lte=current,
+    ).values_list('pk', flat=True)
+    for booking_id in booking_ids.iterator():
+        with transaction.atomic():
+            booking = Booking.objects.select_for_update().get(pk=booking_id)
+            if (
+                booking.status
+                not in (Booking.Status.PENDING, Booking.Status.AWAITING_DOWNPAYMENT)
+                or booking.expires_at is None
+                or booking.expires_at > timezone.now()
+            ):
+                continue
+            changed_at = timezone.now()
+            booking.status = Booking.Status.EXPIRED
+            booking.is_expired = True
+            booking.state_changed_at = changed_at
+            booking.save(
+                update_fields=(
+                    'status',
+                    'is_expired',
+                    'state_changed_at',
+                    'updated_at',
+                )
+            )
+            logger.info("Expired booking %s", booking.booking_reference)

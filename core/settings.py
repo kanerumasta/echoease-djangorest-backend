@@ -203,6 +203,10 @@ SPECTACULAR_SETTINGS = {
     'SERVE_INCLUDE_SCHEMA': False,
     'SERVE_URLCONF': 'core.schema_urls',
     'SCHEMA_PATH_PREFIX': r'/api/v2',
+    'ENUM_NAME_OVERRIDES': {
+        'ArtistApplicationStatusEnum': 'artists.models.ArtistApplication.Status',
+        'BookingStatusEnum': 'booking.models.Booking.Status',
+    },
 }
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -253,6 +257,20 @@ AUTH_V2_REFRESH_DAYS = int(getenv('AUTH_V2_REFRESH_DAYS', '7'))
 AUTH_V2_COOKIE_SECURE = env_bool('AUTH_V2_COOKIE_SECURE', IS_PRODUCTION)
 AUTH_V2_COOKIE_SAMESITE = getenv('AUTH_V2_COOKIE_SAMESITE', 'Lax')
 AUTH_V2_FRONTEND_URL = getenv('AUTH_V2_FRONTEND_URL', 'http://localhost:3000')
+PAYMENT_REDIRECT_ALLOWED_ORIGINS = env_list(
+    'PAYMENT_REDIRECT_ALLOWED_ORIGINS',
+    AUTH_V2_FRONTEND_URL,
+)
+if IS_PRODUCTION:
+    from urllib.parse import urlparse
+
+    if not PAYMENT_REDIRECT_ALLOWED_ORIGINS or any(
+        urlparse(origin).scheme != 'https' or not urlparse(origin).netloc
+        for origin in PAYMENT_REDIRECT_ALLOWED_ORIGINS
+    ):
+        raise RuntimeError(
+            'PAYMENT_REDIRECT_ALLOWED_ORIGINS must contain only HTTPS origins in production'
+        )
 AUTH_V2_SESSION_RETENTION_DAYS = int(getenv('AUTH_V2_SESSION_RETENTION_DAYS', '30'))
 AUTH_EMAIL_DELIVERY_SYNC = env_bool('AUTH_EMAIL_DELIVERY_SYNC', DEBUG)
 AUTH_EMAIL_MAX_ATTEMPTS = int(getenv('AUTH_EMAIL_MAX_ATTEMPTS', '5'))

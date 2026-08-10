@@ -47,26 +47,21 @@ def setLatLong(sender, instance, created, **kwargs):
 
 
 @receiver(post_save, sender = Booking)
-def generate_booking_reference(sender, instance, created, **kwargs):
-    if created and not instance.booking_reference:
-        instance.booking_reference = f"BKG{instance.id:06d}"
-        instance.save()
-@receiver(post_save, sender = Booking)
 def log_booking(sender, instance, created, **kwargs):
     transaction_type = 'BOOKING'
     if created:
         try:
             TransactionLogs.objects.create(
                 transaction_type=transaction_type,
-                message=f"New booking created {instance.pk} by {instance.client.first_name}{instance.client.last_name} : artist:{instance.artist.user.first_name} {instance.artist.user.last_name}"
+                message=f"Booking {instance.booking_reference} created"
             )
-        except Exception as e:
-            print('Error logging', e)
+        except Exception:
+            logger.exception("Booking creation audit log failed")
     else:
         try:
             TransactionLogs.objects.create(
                 transaction_type=transaction_type,
                 message=f"Booking {instance.pk} status updated to {instance.status}"
             )
-        except Exception as e:
-            print("Error logging", e)
+        except Exception:
+            logger.exception("Booking state audit log failed")

@@ -16,12 +16,34 @@ from .models import Booking
     # landmark = models.CharField(max_length=255, null=True, blank=True)
 
 class BookingAdmin(admin.ModelAdmin):
-    list_display=['id', 'artist','client','event_name','event_date','full_address', 'status']
-    list_display_links=['id', 'artist','client','event_name','event_date']
-
-    def full_address(self, obj):
-        return obj.full_address
-
-    full_address.short_description = 'Event Address'
+    list_display = [
+        'booking_reference',
+        'artist',
+        'client',
+        'event_name',
+        'event_date',
+        'status',
+    ]
+    list_display_links = ['booking_reference', 'artist', 'client', 'event_name']
+    list_filter = ['status', 'event_date']
+    search_fields = ['booking_reference', 'event_name']
+    readonly_fields = [
+        'public_id',
+        'booking_reference',
+        'amount',
+        'currency',
+        'rate_name_snapshot',
+        'rate_description_snapshot',
+        'status',
+        'cancelled_by',
+        'created_at',
+        'updated_at',
+        'state_changed_at',
+        'accepted_at',
+        'rejected_at',
+        'cancelled_at',
+        'completed_at',
+        'expires_at',
+    ]
 
 admin.site.register(Booking, BookingAdmin)

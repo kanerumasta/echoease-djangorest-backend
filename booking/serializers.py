@@ -35,6 +35,42 @@ class BookingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Booking
         fields = '__all__'
+        read_only_fields = (
+            'public_id',
+            'booking_reference',
+            'client',
+            'amount',
+            'currency',
+            'rate_name_snapshot',
+            'rate_description_snapshot',
+            'status',
+            'is_completed',
+            'is_expired',
+            'is_reviewed',
+            'decline_reason',
+            'cancel_reason',
+            'cancelled_by',
+            'latitude',
+            'longitude',
+            'created_at',
+            'updated_at',
+            'state_changed_at',
+            'accepted_at',
+            'rejected_at',
+            'cancelled_at',
+            'completed_at',
+            'expires_at',
+            'has_sent_payment_reminder',
+        )
+
+    def validate(self, attrs):
+        artist = attrs.get('artist')
+        rate = attrs.get('rate')
+        if artist and rate and rate.artist_id != artist.pk:
+            raise serializers.ValidationError(
+                {'rate': 'The selected rate does not belong to this artist.'}
+            )
+        return attrs
 
     # def get_service_fee(self, obj):
     #     downpayment = Payment.objects.filter(booking=obj, payment_type='downpayment').first()

@@ -10,6 +10,7 @@ from django.http import Http404
 from payment.models import Payment, Refund
 from decimal import Decimal, InvalidOperation
 from django.conf import settings
+from django.utils import timezone
 from pprint import pprint
 import base64
 import requests
@@ -26,6 +27,7 @@ from notification.utils import notify_artist_of_completed_booking, notify_client
 from dispute.models import Dispute
 from .security import require_xendit_webhook_token
 import logging
+from urllib.parse import urlparse
 
 
 logger = logging.getLogger(__name__)
@@ -37,12 +39,43 @@ class CreateInvoiceView(APIView):
         booking_id = request.data.get('booking_id')
         payment_type = request.data.get('payment_type')
         redirect_url = request.data.get('redirect_url')
-        valid_payment_type = is_valid_payment_type(payment_type)
-        if not valid_payment_type:
+        if payment_type not in {'downpayment', 'final_payment'}:
              return Response({'message':'Not a valid payment type'},status=status.HTTP_400_BAD_REQUEST)
         if not booking_id or not payment_type or not redirect_url:
             return Response({'message':'Missing booking_id and payment_type'},status=status.HTTP_400_BAD_REQUEST)
+        parsed_redirect = urlparse(redirect_url)
+        redirect_origin = f'{parsed_redirect.scheme}://{parsed_redirect.netloc}'
+        allowed_origins = {
+            f'{parsed.scheme}://{parsed.netloc}'
+            for configured in settings.PAYMENT_REDIRECT_ALLOWED_ORIGINS
+            if (parsed := urlparse(configured)).scheme and parsed.netloc
+        }
+        if redirect_origin not in allowed_origins:
+            return Response(
+                {'message':'Redirect URL origin is not allowed'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
         booking = get_object_or_404(Booking, id=booking_id)
+        if booking.client_id != request.user.id:
+            return Response(
+                {'message':'You cannot create an invoice for this booking'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if booking.expires_at and booking.expires_at <= timezone.now():
+            return Response(
+                {'message':'This booking payment window has expired'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if payment_type == 'downpayment' and booking.status != Booking.Status.AWAITING_DOWNPAYMENT:
+            return Response(
+                {'message':'This booking is not awaiting a downpayment'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        if payment_type == 'final_payment' and booking.status != Booking.Status.APPROVED:
+            return Response(
+                {'message':'This booking is not ready for final payment'},
+                status=status.HTTP_409_CONFLICT,
+            )
         if booking.amount is not None:
             if payment_type == 'downpayment':
                 has_downpayment = Payment.objects.filter(payment_type='downpayment',booking=booking).exists()

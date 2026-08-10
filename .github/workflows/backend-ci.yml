@@ -39,6 +39,7 @@ jobs:
       PORT: "5432"
       REDIS_URL: redis://127.0.0.1:6379/0
       AUTH_EMAIL_DELIVERY_SYNC: "True"
+      PAYMENT_REDIRECT_ALLOWED_ORIGINS: https://app.example.test
       DISTANCE_MATRIX_ENABLED: "False"
       XENDIT_WEBHOOK_TOKEN: ci-webhook-token
       ENCRYPTION_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=

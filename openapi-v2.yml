@@ -828,6 +828,156 @@ paths:
               schema:
                 $ref: '#/components/schemas/Detail'
           description: ''
+  /api/v2/bookings/:
+    get:
+      operationId: bookings_list
+      parameters:
+      - in: query
+        name: role
+        schema:
+          type: string
+          enum:
+          - artist
+          - client
+        description: Filter participation as client or artist.
+      - in: query
+        name: status
+        schema:
+          type: string
+        description: Filter by one booking status.
+      tags:
+      - bookings
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingDetail'
+          description: ''
+    post:
+      operationId: bookings_create
+      tags:
+      - bookings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookingCreate'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+          description: ''
+        '409':
+          description: No response body
+  /api/v2/bookings/{public_id}/:
+    get:
+      operationId: bookings_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - bookings
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+          description: ''
+        '404':
+          description: No response body
+  /api/v2/bookings/{public_id}/cancel/:
+    post:
+      operationId: bookings_cancel_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - bookings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCancellation'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookingCancellation'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookingCancellation'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+          description: ''
+        '409':
+          description: No response body
+  /api/v2/bookings/{public_id}/decision/:
+    post:
+      operationId: bookings_decision_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - bookings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingDecision'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BookingDecision'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BookingDecision'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingDetail'
+          description: ''
+        '409':
+          description: No response body
   /api/v2/schedule/artists/{public_id}/calendar/:
     get:
       operationId: schedule_artists_calendar_retrieve
@@ -1204,12 +1354,20 @@ components:
       type: object
       properties:
         decision:
-          $ref: '#/components/schemas/DecisionEnum'
+          $ref: '#/components/schemas/ApplicationDecisionDecisionEnum'
         reason:
           type: string
           maxLength: 500
       required:
       - decision
+    ApplicationDecisionDecisionEnum:
+      enum:
+      - approve
+      - reject
+      type: string
+      description: |-
+        * `approve` - approve
+        * `reject` - reject
     ArtistApplicationModeration:
       type: object
       properties:
@@ -1219,7 +1377,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/ArtistApplicationStatusEnum'
           readOnly: true
         stage_name:
           type: string
@@ -1362,7 +1520,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/ArtistApplicationStatusEnum'
           readOnly: true
         stage_name:
           type: string
@@ -1491,6 +1649,18 @@ components:
       - updated
       - years_experience
       - youtube
+    ArtistApplicationStatusEnum:
+      enum:
+      - under_review
+      - approved
+      - rejected
+      - withdrawn
+      type: string
+      description: |-
+        * `under_review` - Under Review
+        * `approved` - Approved
+        * `rejected` - Rejected
+        * `withdrawn` - Withdrawn
     ArtistApplicationSubmission:
       type: object
       properties:
@@ -1727,6 +1897,270 @@ components:
     BlankEnum:
       enum:
       - ''
+    BookingCancellation:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
+      required:
+      - reason
+    BookingCreate:
+      type: object
+      properties:
+        artist_id:
+          type: string
+          format: uuid
+        rate_id:
+          type: string
+          format: uuid
+        event_name:
+          type: string
+          maxLength: 100
+        event_date:
+          type: string
+          format: date
+        start_time:
+          type: string
+          format: time
+        end_time:
+          type: string
+          format: time
+        venue:
+          type: string
+          maxLength: 255
+        province:
+          type: string
+          maxLength: 255
+        municipality:
+          type: string
+          maxLength: 255
+        barangay:
+          type: string
+          maxLength: 255
+        street:
+          type: string
+          maxLength: 255
+        landmark:
+          type: string
+          maxLength: 255
+      required:
+      - artist_id
+      - end_time
+      - event_date
+      - event_name
+      - rate_id
+      - start_time
+      - venue
+    BookingDecision:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/BookingDecisionDecisionEnum'
+        reason:
+          type: string
+          maxLength: 1000
+      required:
+      - decision
+    BookingDecisionDecisionEnum:
+      enum:
+      - accept
+      - reject
+      type: string
+      description: |-
+        * `accept` - accept
+        * `reject` - reject
+    BookingDetail:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        booking_reference:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/BookingStatusEnum'
+          readOnly: true
+        artist:
+          allOf:
+          - $ref: '#/components/schemas/BookingParty'
+          readOnly: true
+        client:
+          allOf:
+          - $ref: '#/components/schemas/BookingParty'
+          nullable: true
+          readOnly: true
+        rate:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        currency:
+          type: string
+          readOnly: true
+        downpayment_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        event_name:
+          type: string
+          readOnly: true
+        event_date:
+          type: string
+          format: date
+          readOnly: true
+        start_time:
+          type: string
+          format: time
+          readOnly: true
+        end_time:
+          type: string
+          format: time
+          readOnly: true
+        venue:
+          type: string
+          readOnly: true
+          nullable: true
+        province:
+          type: string
+          readOnly: true
+          nullable: true
+        municipality:
+          type: string
+          readOnly: true
+          nullable: true
+        barangay:
+          type: string
+          readOnly: true
+          nullable: true
+        street:
+          type: string
+          readOnly: true
+          nullable: true
+        landmark:
+          type: string
+          readOnly: true
+          nullable: true
+        decline_reason:
+          type: string
+          readOnly: true
+          nullable: true
+        cancel_reason:
+          type: string
+          readOnly: true
+          nullable: true
+        cancelled_by:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/CancelledByEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        accepted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        rejected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        capabilities:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - accepted_at
+      - amount
+      - artist
+      - barangay
+      - booking_reference
+      - cancel_reason
+      - cancelled_at
+      - cancelled_by
+      - capabilities
+      - client
+      - completed_at
+      - created_at
+      - currency
+      - decline_reason
+      - downpayment_amount
+      - end_time
+      - event_date
+      - event_name
+      - expires_at
+      - landmark
+      - municipality
+      - province
+      - public_id
+      - rate
+      - rejected_at
+      - start_time
+      - status
+      - street
+      - updated_at
+      - venue
+    BookingParty:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+      required:
+      - display_name
+      - public_id
+    BookingStatusEnum:
+      enum:
+      - pending
+      - awaiting_downpayment
+      - approved
+      - rejected
+      - cancelled
+      - completed
+      - expired
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `awaiting_downpayment` - Awaiting Downpayment
+        * `approved` - Approved
+        * `rejected` - Rejected
+        * `cancelled` - Cancelled
+        * `completed` - Completed
+        * `expired` - Expired
     CSRFResponse:
       type: object
       properties:
@@ -1734,6 +2168,14 @@ components:
           type: string
       required:
       - csrf_token
+    CancelledByEnum:
+      enum:
+      - client
+      - artist
+      type: string
+      description: |-
+        * `client` - Client
+        * `artist` - Artist
     Capabilities:
       type: object
       properties:
@@ -1806,14 +2248,6 @@ components:
         * `4` - Thursday
         * `5` - Friday
         * `6` - Saturday
-    DecisionEnum:
-      enum:
-      - approve
-      - reject
-      type: string
-      description: |-
-        * `approve` - approve
-        * `reject` - reject
     Detail:
       type: object
       properties:
@@ -2769,18 +3203,6 @@ components:
       required:
       - public_id
       - updated_at
-    StatusEnum:
-      enum:
-      - under_review
-      - approved
-      - rejected
-      - withdrawn
-      type: string
-      description: |-
-        * `under_review` - Under Review
-        * `approved` - Approved
-        * `rejected` - Rejected
-        * `withdrawn` - Withdrawn
     TokenAction:
       type: object
       properties:

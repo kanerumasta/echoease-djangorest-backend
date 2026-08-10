@@ -17,7 +17,6 @@ from django.utils.timezone import now, make_aware
 
 from payment.utils import refund_payment, send_compensation_fee
 from notification.utils import (
-    notify_artist_of_new_booking,
     notify_client_of_accepted_booking,
     notify_artist_of_paid_downpayment,
     notify_client_of_cancelled_booking,
@@ -25,14 +24,14 @@ from notification.utils import (
 
 )
 from django.http import FileResponse
-from .utils import (
-    create_new_booking_notification,
-    create_booking_confirmation_notification,
-    create_booking_rejected_notification,
-
-    # generate_booking_pdf
-)
 from decimal import Decimal
+
+from .services import (
+    BookingConflictError,
+    BookingDomainError,
+    create_booking,
+    decide_booking,
+)
 
 
 class BookingPagination(pagination.PageNumberPagination):
@@ -62,21 +61,26 @@ class BookingPagination(pagination.PageNumberPagination):
 class BookingView(views.APIView):
     pagination_class = BookingPagination
     def post(self, request):
-        artist_id = request.data.get('artist')
-        artist = get_object_or_404(Artist, id = artist_id)
         serializer = BookingSerializer(data = request.data)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        artist = data.pop('artist')
+        rate = data.pop('rate')
         try:
-            if serializer.is_valid():
-                booking = serializer.save(client = request.user)
-                booking_id = booking.id # type: ignore
-                notify_artist_of_new_booking(artist=artist.user, booking = booking)
-                create_new_booking_notification(booking_id)
-                return Response(serializer.data, status=status.HTTP_201_CREATED)
-            print(serializer.errors)
-            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            print(e)
-            return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            booking = create_booking(
+                client=request.user,
+                artist=artist,
+                rate=rate,
+                booking_data=data,
+            )
+        except BookingConflictError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_409_CONFLICT)
+        except BookingDomainError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            BookingSerializer(booking).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
     def get(self, request):
@@ -107,6 +111,12 @@ class BookingView(views.APIView):
             statuses = status_filter.split(',')
             bookings = bookings.filter(status__in=statuses)
         if sort_by is not None:
+            allowed_sort_fields = {'created_at', 'event_date', 'start_time', 'status', 'amount'}
+            if sort_by not in allowed_sort_fields:
+                return Response(
+                    {'detail': 'Unsupported sort field.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             order = f'{"-" if sort_order == "desc" else "" }{sort_by}'
             bookings = bookings.order_by(order)
 
@@ -138,25 +148,32 @@ class BookingDetailView(views.APIView):
 class BookingConfirmView(views.APIView):
     permission_classes = [IsAuthenticated, IsInvolved]
     def patch(self, request, id):
-        booking = get_object_or_404(Booking, id=id)
-        if not booking.is_pending:
-            return Response({'message':'this booking is not pending'}, status=status.HTTP_400_BAD_REQUEST)
-        booking.approve()
-        create_booking_confirmation_notification(id)
+        booking = get_object_or_404(Booking, id=id, artist__user=request.user)
+        try:
+            booking = decide_booking(
+                booking=booking,
+                actor=request.user,
+                decision='accept',
+            )
+        except (BookingDomainError, BookingConflictError) as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_409_CONFLICT)
         notify_client_of_accepted_booking(client=booking.client,booking=booking)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 class BookingRejectView(views.APIView):
     permission_classes=[IsAuthenticated, IsInvolved]
     def patch(self, request, id):
-        booking = get_object_or_404(Booking, id=id)
+        booking = get_object_or_404(Booking, id=id, artist__user=request.user)
         reason = request.data.get('reason','No reason stated.')
-        if not booking.is_pending:
-            return Response({'message':'this booking is not pending'}, status=status.HTTP_400_BAD_REQUEST)
-        booking.decline_reason = reason
-        booking.reject()
-        booking.save()
-        create_booking_rejected_notification(id)
+        try:
+            booking = decide_booking(
+                booking=booking,
+                actor=request.user,
+                decision='reject',
+                reason=reason,
+            )
+        except BookingDomainError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_409_CONFLICT)
         notify_client_of_rejected_booking(user=booking.client, booking=booking)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -164,7 +181,12 @@ class BookingCancelView(views.APIView):
     permission_classes = [IsAuthenticated, IsInvolved]
 
     def patch(self, request, id):
-        booking = get_object_or_404(Booking, id=id)
+        booking = get_object_or_404(
+            Booking.objects.filter(
+                Q(client=request.user) | Q(artist__user=request.user)
+            ),
+            id=id,
+        )
         cancel_reason = request.data.get('cancel_reason', 'No reason stated')
         event_date = booking.event_date
         today = datetime.now().date()
