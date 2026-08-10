@@ -4,4 +4,5 @@ from django.urls import include, path
 urlpatterns = [
     path("api/v2/auth/", include("identity.urls")),
     path("api/v2/users/", include("users.v2_urls")),
+    path("api/v2/artists/", include("artists.v2_urls")),
 ]

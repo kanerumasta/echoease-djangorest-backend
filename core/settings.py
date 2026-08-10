@@ -366,8 +366,19 @@ PAYMONGO_SECRET_KEY = getenv('PAYMONGO_SECRET_KEY')
 XENDIT_BASE_URL = "https://api.xendit.co"
 
 ENCRYPTION_KEY = getenv('ENCRYPTION_KEY')
+DATA_ENCRYPTION_KEY_VERSION = int(getenv('DATA_ENCRYPTION_KEY_VERSION', '1'))
 XENDIT_SECRET_KEY = getenv('XENDIT_SECRET_KEY')
 XENDIT_WEBHOOK_TOKEN = getenv('XENDIT_WEBHOOK_TOKEN')
+
+if IS_PRODUCTION:
+    if not ENCRYPTION_KEY:
+        raise RuntimeError('ENCRYPTION_KEY must be configured in production')
+    try:
+        from cryptography.fernet import Fernet
+
+        Fernet(ENCRYPTION_KEY)
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError('ENCRYPTION_KEY must be a valid Fernet key') from exc
 
 FACEBOOK_CLIENT_ID = getenv('FACEBOOK_CLIENT_ID')
 FACEBOOK_CLIENT_SECRET = getenv('FACEBOOK_CLIENT_SECRET')

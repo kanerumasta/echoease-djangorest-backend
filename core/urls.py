@@ -9,6 +9,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 urlpatterns = [
     path('api/v2/auth/', include('identity.urls')),
     path('api/v2/users/', include('users.v2_urls')),
+    path('api/v2/artists/', include('artists.v2_urls')),
     path('myadmin/',include('custom_admin.urls')),
     path('admin/', admin.site.urls),
     path('api/', include('djoser.urls')),

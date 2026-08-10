@@ -41,6 +41,8 @@ jobs:
       AUTH_EMAIL_DELIVERY_SYNC: "True"
       DISTANCE_MATRIX_ENABLED: "False"
       XENDIT_WEBHOOK_TOKEN: ci-webhook-token
+      ENCRYPTION_KEY: MDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA=
+      DATA_ENCRYPTION_KEY_VERSION: "1"
 
     steps:
       - uses: actions/checkout@v4

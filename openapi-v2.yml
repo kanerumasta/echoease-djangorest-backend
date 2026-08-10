@@ -4,6 +4,543 @@ info:
   version: 2.0.0
   description: Versioned backend API contract for EchoEase clients.
 paths:
+  /api/v2/artists/:
+    get:
+      operationId: artists_list
+      tags:
+      - artists
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistPublic'
+          description: ''
+  /api/v2/artists/{public_id}/:
+    get:
+      operationId: artists_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistPublic'
+          description: ''
+        '404':
+          description: No response body
+  /api/v2/artists/{public_id}/follow/:
+    post:
+      operationId: artists_follow_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: artists_follow_destroy
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/artists/{public_id}/portfolio/:
+    get:
+      operationId: artists_portfolio_list
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PortfolioItemPublic'
+          description: ''
+  /api/v2/artists/application/:
+    get:
+      operationId: artists_application_retrieve
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistApplicationOwner'
+          description: ''
+        '404':
+          description: No response body
+    post:
+      operationId: artists_application_create
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArtistApplicationSubmission'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ArtistApplicationSubmission'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ArtistApplicationSubmission'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistApplicationOwner'
+          description: ''
+    patch:
+      operationId: artists_application_partial_update
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedArtistApplicationSubmission'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedArtistApplicationSubmission'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedArtistApplicationSubmission'
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistApplicationOwner'
+          description: ''
+  /api/v2/artists/application/withdraw/:
+    post:
+      operationId: artists_application_withdraw_create
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          description: No response body
+  /api/v2/artists/genres/:
+    get:
+      operationId: artists_genres_list
+      tags:
+      - artists
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GenreV2'
+          description: ''
+  /api/v2/artists/me/:
+    get:
+      operationId: artists_me_retrieve
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistPublic'
+          description: ''
+    patch:
+      operationId: artists_me_partial_update
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedArtistUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedArtistUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedArtistUpdate'
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistPublic'
+          description: ''
+  /api/v2/artists/me/payout/:
+    get:
+      operationId: artists_me_payout_retrieve
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutAccount'
+          description: ''
+    put:
+      operationId: artists_me_payout_update
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayoutAccountUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PayoutAccountUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PayoutAccountUpdate'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayoutAccount'
+          description: ''
+  /api/v2/artists/me/portfolio/items/:
+    get:
+      operationId: artists_me_portfolio_items_list
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PortfolioItemPublic'
+          description: ''
+    post:
+      operationId: artists_me_portfolio_items_create
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortfolioItemWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PortfolioItemWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PortfolioItemWrite'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioItemPublic'
+          description: ''
+  /api/v2/artists/me/portfolio/items/{public_id}/:
+    patch:
+      operationId: artists_me_portfolio_items_partial_update
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPortfolioItemWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPortfolioItemWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPortfolioItemWrite'
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioItemPublic'
+          description: ''
+    delete:
+      operationId: artists_me_portfolio_items_destroy
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/artists/me/portfolio/media/:
+    post:
+      operationId: artists_me_portfolio_media_create
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortfolioMediaUpload'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PortfolioMediaUpload'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PortfolioMediaUpload'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PortfolioMediaPublic'
+          description: ''
+  /api/v2/artists/me/portfolio/media/{public_id}/:
+    delete:
+      operationId: artists_me_portfolio_media_destroy
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/artists/me/rates/:
+    get:
+      operationId: artists_me_rates_list
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RatePublic'
+          description: ''
+    post:
+      operationId: artists_me_rates_create
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RateWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RateWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RateWrite'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatePublic'
+          description: ''
+  /api/v2/artists/me/rates/{public_id}/:
+    patch:
+      operationId: artists_me_rates_partial_update
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRateWrite'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRateWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRateWrite'
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RatePublic'
+          description: ''
+    delete:
+      operationId: artists_me_rates_destroy
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/artists/moderation/applications/:
+    get:
+      operationId: artists_moderation_applications_list
+      tags:
+      - artists
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtistApplicationModeration'
+          description: ''
+  /api/v2/artists/moderation/applications/{public_id}/decision/:
+    post:
+      operationId: artists_moderation_applications_decision_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationDecision'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ApplicationDecision'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ApplicationDecision'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtistApplicationModeration'
+          description: ''
+        '409':
+          description: No response body
   /api/v2/auth/csrf/:
     get:
       operationId: auth_csrf_retrieve
@@ -429,6 +966,508 @@ components:
       - is_verified
       - last_name
       - role
+    ApplicationApplicant:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+      required:
+      - email
+      - name
+      - public_id
+    ApplicationDecision:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/DecisionEnum'
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - decision
+    ArtistApplicationModeration:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        stage_name:
+          type: string
+          readOnly: true
+          nullable: true
+        bio:
+          type: string
+          readOnly: true
+          nullable: true
+        genres:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenreV2'
+          readOnly: true
+        sample_video1:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        sample_video2:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        sample_video3:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        fb_link:
+          type: string
+          readOnly: true
+          nullable: true
+        instagram:
+          type: string
+          readOnly: true
+          nullable: true
+        twitter:
+          type: string
+          readOnly: true
+          nullable: true
+        spotify:
+          type: string
+          readOnly: true
+          nullable: true
+        youtube:
+          type: string
+          readOnly: true
+          nullable: true
+        idol:
+          type: string
+          readOnly: true
+          nullable: true
+        years_experience:
+          type: integer
+          readOnly: true
+          nullable: true
+        award_image1:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        award_image2:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        award_image3:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        id_type:
+          type: integer
+          readOnly: true
+          nullable: true
+        front_id:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        back_id:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        rejection_reason:
+          type: string
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        updated:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        applicant:
+          allOf:
+          - $ref: '#/components/schemas/ApplicationApplicant'
+          readOnly: true
+      required:
+      - applicant
+      - award_image1
+      - award_image2
+      - award_image3
+      - back_id
+      - bio
+      - created
+      - fb_link
+      - front_id
+      - genres
+      - id_type
+      - idol
+      - instagram
+      - public_id
+      - rejection_reason
+      - reviewed_at
+      - sample_video1
+      - sample_video2
+      - sample_video3
+      - spotify
+      - stage_name
+      - status
+      - twitter
+      - updated
+      - years_experience
+      - youtube
+    ArtistApplicationOwner:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        stage_name:
+          type: string
+          readOnly: true
+          nullable: true
+        bio:
+          type: string
+          readOnly: true
+          nullable: true
+        genres:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenreV2'
+          readOnly: true
+        sample_video1:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        sample_video2:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        sample_video3:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        fb_link:
+          type: string
+          readOnly: true
+          nullable: true
+        instagram:
+          type: string
+          readOnly: true
+          nullable: true
+        twitter:
+          type: string
+          readOnly: true
+          nullable: true
+        spotify:
+          type: string
+          readOnly: true
+          nullable: true
+        youtube:
+          type: string
+          readOnly: true
+          nullable: true
+        idol:
+          type: string
+          readOnly: true
+          nullable: true
+        years_experience:
+          type: integer
+          readOnly: true
+          nullable: true
+        award_image1:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        award_image2:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        award_image3:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        id_type:
+          type: integer
+          readOnly: true
+          nullable: true
+        front_id:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        back_id:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        rejection_reason:
+          type: string
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        updated:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - award_image1
+      - award_image2
+      - award_image3
+      - back_id
+      - bio
+      - created
+      - fb_link
+      - front_id
+      - genres
+      - id_type
+      - idol
+      - instagram
+      - public_id
+      - rejection_reason
+      - reviewed_at
+      - sample_video1
+      - sample_video2
+      - sample_video3
+      - spotify
+      - stage_name
+      - status
+      - twitter
+      - updated
+      - years_experience
+      - youtube
+    ArtistApplicationSubmission:
+      type: object
+      properties:
+        stage_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        bio:
+          type: string
+          nullable: true
+        genres:
+          type: array
+          items:
+            type: integer
+        sample_video1:
+          type: string
+          format: uri
+          nullable: true
+        sample_video2:
+          type: string
+          format: uri
+          nullable: true
+        sample_video3:
+          type: string
+          format: uri
+          nullable: true
+        fb_link:
+          type: string
+          nullable: true
+          maxLength: 255
+        instagram:
+          type: string
+          nullable: true
+          maxLength: 255
+        twitter:
+          type: string
+          nullable: true
+          maxLength: 255
+        spotify:
+          type: string
+          nullable: true
+          maxLength: 255
+        youtube:
+          type: string
+          nullable: true
+          maxLength: 255
+        idol:
+          type: string
+          nullable: true
+          maxLength: 255
+        years_experience:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        award_image1:
+          type: string
+          format: uri
+          nullable: true
+        award_image2:
+          type: string
+          format: uri
+          nullable: true
+        award_image3:
+          type: string
+          format: uri
+          nullable: true
+        id_type:
+          type: integer
+          nullable: true
+        front_id:
+          type: string
+          format: uri
+          nullable: true
+        back_id:
+          type: string
+          format: uri
+          nullable: true
+      required:
+      - bio
+      - genres
+      - stage_name
+    ArtistOwnerPublic:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+        reputation_score:
+          type: integer
+      required:
+      - display_name
+      - public_id
+      - reputation_score
+    ArtistPublic:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          readOnly: true
+          nullable: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        stage_name:
+          type: string
+          readOnly: true
+          nullable: true
+        bio:
+          type: string
+          readOnly: true
+          nullable: true
+        genres:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenreV2'
+          readOnly: true
+        fb_link:
+          type: string
+          readOnly: true
+          nullable: true
+        instagram:
+          type: string
+          readOnly: true
+          nullable: true
+        twitter:
+          type: string
+          readOnly: true
+          nullable: true
+        spotify:
+          type: string
+          readOnly: true
+          nullable: true
+        youtube:
+          type: string
+          readOnly: true
+          nullable: true
+        idol:
+          type: string
+          readOnly: true
+          nullable: true
+        years_experience:
+          type: integer
+          readOnly: true
+          nullable: true
+        award_image1:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        award_image2:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        award_image3:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        user:
+          allOf:
+          - $ref: '#/components/schemas/ArtistOwnerPublic'
+          readOnly: true
+        rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/RatePublic'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - award_image1
+      - award_image2
+      - award_image3
+      - bio
+      - created_at
+      - fb_link
+      - genres
+      - idol
+      - instagram
+      - public_id
+      - rates
+      - slug
+      - spotify
+      - stage_name
+      - twitter
+      - user
+      - years_experience
+      - youtube
     AuthenticationSession:
       type: object
       properties:
@@ -466,6 +1505,9 @@ components:
       - ip_address
       - last_used_at
       - user_agent
+    BlankEnum:
+      enum:
+      - ''
     CSRFResponse:
       type: object
       properties:
@@ -527,6 +1569,14 @@ components:
       - access_expires_in
       - account
       - session_id
+    DecisionEnum:
+      enum:
+      - approve
+      - reject
+      type: string
+      description: |-
+        * `approve` - approve
+        * `reject` - reject
     Detail:
       type: object
       properties:
@@ -546,6 +1596,26 @@ components:
           format: email
       required:
       - email
+    GenreV2:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+    GroupEnum:
+      enum:
+      - portfolio
+      - event
+      type: string
+      description: |-
+        * `portfolio` - Portfolio
+        * `event` - Event
     Login:
       type: object
       properties:
@@ -572,6 +1642,14 @@ components:
         refresh_token:
           type: string
           writeOnly: true
+    MediaTypeEnum:
+      enum:
+      - video
+      - image
+      type: string
+      description: |-
+        * `video` - Video
+        * `image` - Image
     NullEnum:
       enum:
       - null
@@ -625,6 +1703,155 @@ components:
           maxLength: 255
         category:
           $ref: '#/components/schemas/CategoryEnum'
+    PatchedArtistApplicationSubmission:
+      type: object
+      properties:
+        stage_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        bio:
+          type: string
+          nullable: true
+        genres:
+          type: array
+          items:
+            type: integer
+        sample_video1:
+          type: string
+          format: uri
+          nullable: true
+        sample_video2:
+          type: string
+          format: uri
+          nullable: true
+        sample_video3:
+          type: string
+          format: uri
+          nullable: true
+        fb_link:
+          type: string
+          nullable: true
+          maxLength: 255
+        instagram:
+          type: string
+          nullable: true
+          maxLength: 255
+        twitter:
+          type: string
+          nullable: true
+          maxLength: 255
+        spotify:
+          type: string
+          nullable: true
+          maxLength: 255
+        youtube:
+          type: string
+          nullable: true
+          maxLength: 255
+        idol:
+          type: string
+          nullable: true
+          maxLength: 255
+        years_experience:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        award_image1:
+          type: string
+          format: uri
+          nullable: true
+        award_image2:
+          type: string
+          format: uri
+          nullable: true
+        award_image3:
+          type: string
+          format: uri
+          nullable: true
+        id_type:
+          type: integer
+          nullable: true
+        front_id:
+          type: string
+          format: uri
+          nullable: true
+        back_id:
+          type: string
+          format: uri
+          nullable: true
+    PatchedArtistUpdate:
+      type: object
+      properties:
+        stage_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        bio:
+          type: string
+          nullable: true
+        genres:
+          type: array
+          items:
+            type: integer
+        fb_link:
+          type: string
+          nullable: true
+          maxLength: 255
+        instagram:
+          type: string
+          nullable: true
+          maxLength: 255
+        twitter:
+          type: string
+          nullable: true
+          maxLength: 255
+        spotify:
+          type: string
+          nullable: true
+          maxLength: 255
+        youtube:
+          type: string
+          nullable: true
+          maxLength: 255
+        idol:
+          type: string
+          nullable: true
+          maxLength: 255
+        years_experience:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+        award_image1:
+          type: string
+          format: uri
+          nullable: true
+        award_image2:
+          type: string
+          format: uri
+          nullable: true
+        award_image3:
+          type: string
+          format: uri
+          nullable: true
+    PatchedPortfolioItemWrite:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+          maxLength: 255
+        group:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/GroupEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
     PatchedPrivateProfile:
       type: object
       properties:
@@ -695,6 +1922,165 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PatchedRateWrite:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+    PayoutAccount:
+      type: object
+      properties:
+        configured:
+          type: boolean
+          readOnly: true
+        channel_code:
+          type: string
+          readOnly: true
+        account_holder_name:
+          type: string
+          readOnly: true
+        account_number_last_four:
+          type: string
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - account_holder_name
+      - account_number_last_four
+      - channel_code
+      - configured
+      - updated_at
+    PayoutAccountUpdate:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+        channel_code:
+          type: string
+          maxLength: 20
+        account_holder_name:
+          type: string
+          maxLength: 255
+        account_number:
+          type: string
+          writeOnly: true
+          pattern: ^[0-9]{6,34}$
+      required:
+      - account_holder_name
+      - account_number
+      - channel_code
+      - current_password
+    PortfolioItemPublic:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+          nullable: true
+        group:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/GroupEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        medias:
+          type: array
+          items:
+            $ref: '#/components/schemas/PortfolioMediaPublic'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - group
+      - medias
+      - public_id
+      - title
+      - updated_at
+    PortfolioItemWrite:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+          maxLength: 255
+        group:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/GroupEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - title
+    PortfolioMediaPublic:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        media_type:
+          allOf:
+          - $ref: '#/components/schemas/MediaTypeEnum'
+          readOnly: true
+        file:
+          type: string
+          format: uri
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - file
+      - media_type
+      - public_id
+    PortfolioMediaUpload:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          writeOnly: true
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        file:
+          type: string
+          format: uri
+      required:
+      - file
+      - item_id
+      - media_type
     PrivateAccount:
       type: object
       properties:
@@ -920,6 +2306,46 @@ components:
           nullable: true
       required:
       - facebook
+    RatePublic:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+          nullable: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+      required:
+      - amount
+      - description
+      - name
+      - public_id
+    RateWrite:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - amount
+      - name
     Refresh:
       type: object
       properties:
@@ -970,6 +2396,18 @@ components:
         * `artist` - Artist
         * `moderator` - Moderator
         * `admin` - Administrator
+    StatusEnum:
+      enum:
+      - under_review
+      - approved
+      - rejected
+      - withdrawn
+      type: string
+      description: |-
+        * `under_review` - Under Review
+        * `approved` - Approved
+        * `rejected` - Rejected
+        * `withdrawn` - Withdrawn
     TokenAction:
       type: object
       properties:

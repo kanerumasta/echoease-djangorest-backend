@@ -47,7 +47,7 @@ class ArtistModelTest(TestCase):
     def test_encrypted_account_number(self):
         artist = Artist.objects.create(user=self.user)
         artist.set_account_number("123456789")
-        self.assertIsNotNone(artist.encrypted_account_number)
+        self.assertIsNotNone(artist.user.artist_payout_account.encrypted_account_number)
         self.assertEqual(artist.get_account_number(), "123456789")
 
 

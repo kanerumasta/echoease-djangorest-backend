@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
 from cryptography.fernet import Fernet
 from django.conf import settings
+import uuid
 
 
 
@@ -25,6 +26,13 @@ class Genre(models.Model):
 
 
 class ArtistApplication(models.Model):
+    class Status(models.TextChoices):
+        UNDER_REVIEW = 'under_review', 'Under Review'
+        APPROVED = 'approved', 'Approved'
+        REJECTED = 'rejected', 'Rejected'
+        WITHDRAWN = 'withdrawn', 'Withdrawn'
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     bio = models.TextField(null=True, blank=True)
     stage_name = models.CharField(max_length=255, null=True, blank=True)
     sample_video1 = models.FileField(upload_to="videos/", null=True, blank=True)
@@ -38,14 +46,27 @@ class ArtistApplication(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     updated = models.DateTimeField(auto_now=True)
 
-    status_choices = [
-        ('under_review', 'Under Review'),
-        ('approved','Approved'),
-        ('rejected','Rejected')
-    ]
-
-    status = models.CharField(max_length=50, choices=status_choices, default='under_review')
-    user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
+    status = models.CharField(
+        max_length=50,
+        choices=Status.choices,
+        default=Status.UNDER_REVIEW,
+    )
+    user = models.ForeignKey(
+        User,
+        related_name='artist_applications',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        User,
+        related_name='reviewed_artist_applications',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    rejection_reason = models.CharField(max_length=500, blank=True, default='')
 
     #new
     idol = models.CharField(max_length=255, null=True, blank=True)
@@ -61,20 +82,30 @@ class ArtistApplication(models.Model):
     front_id = models.ImageField(upload_to="images/", null=True, blank=True)
     back_id = models.ImageField(upload_to="images/", null=True, blank=True)
 
-    #BANK DETAIL
-    channel_code = models.CharField(max_length=20, null=True, blank=True)
-    account_holder_name = models.CharField(max_length=255, null=True, blank=True)
-    account_number = models.CharField(max_length=255,null=True, blank=True)
-
     def __str__(self):
         if self.user:
             return f'Application {self.user}'
         return f'No user application {self.pk}'
 
+    class Meta:
+        ordering = ('-created', '-pk')
+        constraints = [
+            models.UniqueConstraint(
+                fields=('user',),
+                condition=models.Q(status='under_review'),
+                name='unique_pending_artist_application_per_user',
+            ),
+        ]
+
 
 class Artist(models.Model):
+    class Status(models.TextChoices):
+        ACTIVE = 'active', 'Active'
+        INACTIVE = 'inactive', 'Inactive'
+
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     bio = models.TextField(null=True, blank=True)
-    slug = models.SlugField(max_length=255, blank=True, null=True)
+    slug = models.SlugField(max_length=255, blank=True, null=True, unique=True)
     genres = models.ManyToManyField(Genre, blank=True)
     stage_name = models.CharField(max_length=255, null=True, blank=True)
 
@@ -86,11 +117,13 @@ class Artist(models.Model):
 
 
 
-    STATUS = [
-        ('active','Active'),
-        ('inactive', 'Inactive')
-    ]
-    status = models.CharField(max_length=10,default='active', choices=STATUS, null=True, blank=True)
+    status = models.CharField(
+        max_length=10,
+        default=Status.ACTIVE,
+        choices=Status.choices,
+        null=True,
+        blank=True,
+    )
 
 
 
@@ -113,31 +146,57 @@ class Artist(models.Model):
 
     connections= models.ManyToManyField('self', symmetrical=True, blank=True)
 
-    #BANK DETAIL
-    channel_code = models.CharField(max_length=20, null=True, blank=True)
-    account_holder_name = models.CharField(max_length=255, null=True, blank=True)
-    encrypted_account_number = models.BinaryField(max_length=255,null=True, blank=True)
-    account_number = models.CharField(max_length=255,null=True, blank=True)
-
     def set_account_number(self, account_number):
-        if account_number:
-            cipher = Fernet(settings.ENCRYPTION_KEY)
-            self.encrypted_account_number = cipher.encrypt(account_number.encode())
-            self.save()
-        else:
-            self.encrypted_account_number = None
-            self.save()
+        payout, _ = ArtistPayoutAccount.objects.get_or_create(user=self.user)
+        payout.set_account_number(account_number)
 
     def get_account_number(self):
-        if self.encrypted_account_number:
-            cipher = Fernet(settings.ENCRYPTION_KEY)
-            return cipher.decrypt(bytes(self.encrypted_account_number)).decode()
-        return None
+        payout = getattr(self.user, 'artist_payout_account', None)
+        return payout.get_account_number() if payout else None
+
+    @property
+    def channel_code(self):
+        payout = getattr(self.user, 'artist_payout_account', None)
+        return payout.channel_code if payout else None
+
+    @property
+    def account_holder_name(self):
+        payout = getattr(self.user, 'artist_payout_account', None)
+        return payout.account_holder_name if payout else None
 
 
 
     def __str__(self):
         return f'{self.user.first_name} {self.user.last_name}'.title()
+
+
+class ArtistPayoutAccount(models.Model):
+    user = models.OneToOneField(
+        User,
+        related_name='artist_payout_account',
+        on_delete=models.CASCADE,
+    )
+    channel_code = models.CharField(max_length=20)
+    account_holder_name = models.CharField(max_length=255)
+    encrypted_account_number = models.BinaryField(max_length=512)
+    account_number_last_four = models.CharField(max_length=4)
+    encryption_key_version = models.PositiveSmallIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def set_account_number(self, account_number):
+        if not account_number:
+            raise ValidationError('Account number is required.')
+        cipher = Fernet(settings.ENCRYPTION_KEY)
+        self.encrypted_account_number = cipher.encrypt(account_number.encode())
+        self.account_number_last_four = account_number[-4:]
+        self.encryption_key_version = settings.DATA_ENCRYPTION_KEY_VERSION
+        self.save()
+
+    def get_account_number(self):
+        if not self.encrypted_account_number:
+            return None
+        cipher = Fernet(settings.ENCRYPTION_KEY)
+        return cipher.decrypt(bytes(self.encrypted_account_number)).decode()
 
 
 
@@ -149,6 +208,7 @@ class Portfolio(models.Model):
 
 
 class PortfolioItem(models.Model):
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 
     GROUPS = [
         ('portfolio','Portfolio'),
@@ -161,12 +221,15 @@ class PortfolioItem(models.Model):
     description = models.CharField(max_length = 255, null=True, blank=True)
     group = models.CharField(max_length=50,default="portfolio",choices=GROUPS,null=True, blank=True)
     reported = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self) -> str:
         return f"{self.title} {self.portfolio.artist}"
 
 
 class PortfolioItemMedia(models.Model):
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     MEDIA_TYPES = [
         ('video', 'Video'),
         ('image', 'Image'),
@@ -175,11 +238,13 @@ class PortfolioItemMedia(models.Model):
     portfolio_item = models.ForeignKey(PortfolioItem, on_delete=models.CASCADE, related_name="medias")
     media_type = models.CharField(max_length=50, choices=MEDIA_TYPES)
     file = models.FileField(upload_to="portfolio_item_medias/", null=False, blank=False)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
         return f'{self.media_type.capitalize()} for {self.portfolio_item.title} - {self.portfolio_item.portfolio.artist}'
 
 class Rate(models.Model):
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     artist = models.ForeignKey(Artist, on_delete=models.CASCADE, related_name='artist_rates', null=True, blank=True)
     artist_application = models.ForeignKey(ArtistApplication, on_delete=models.CASCADE, related_name='rates', null=True, blank=True)
     name = models.CharField(max_length=255)
@@ -188,6 +253,9 @@ class Rate(models.Model):
 
     def __str__(self):
         return f'{self.artist}-{self.name}-{self.amount}'
+
+    class Meta:
+        ordering = ('amount', 'pk')
 
 
 class ConnectionRequest(models.Model):

@@ -288,7 +288,14 @@ class ArtistView(APIView):
 class PortfolioView(APIView):
     permission_classes=[AllowAny]
     def get(self, request, artist_id):
-        artist = get_object_or_404(Artist, id=artist_id)
+        artist = get_object_or_404(
+            Artist,
+            id=artist_id,
+            status=Artist.Status.ACTIVE,
+            user__is_active=True,
+            user__is_suspended=False,
+            user__is_deactivated=False,
+        )
         try:
             portfolio = artist.portfolio # type: ignore
         except Portfolio.DoesNotExist:
@@ -301,9 +308,10 @@ class PortfolioItemView(APIView):
     permission_classes=[IsArtist, IsAuthenticated]
 
     def post(self, request):
+        artist = get_object_or_404(Artist, user=request.user)
         serializer = PortfolioItemSerializer(data=request.data,context={'request':request})
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(portfolio=artist.portfolio, reported=False)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -311,6 +319,8 @@ class PortfolioItemView(APIView):
     def put(self, request, id):
         if id:
             portfolio_item = get_object_or_404(PortfolioItem, id=id)
+            if portfolio_item.portfolio.artist.user_id != request.user.id:
+                return Response(status=status.HTTP_403_FORBIDDEN)
             serializer = PortfolioItemSerializer(instance=portfolio_item,data = request.data, partial=True)
             if serializer.is_valid(raise_exception=True):
                 serializer.save()
@@ -319,11 +329,19 @@ class PortfolioItemView(APIView):
 
     def delete(self, request, id):
         portfolio_item = get_object_or_404(PortfolioItem, id=id)
+        if portfolio_item.portfolio.artist.user_id != request.user.id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
         portfolio_item.delete()
         return Response(status=status.HTTP_200_OK)
 
 class PortfolioItemMediaView(APIView):
     def post(self, request):
+        portfolio_item = get_object_or_404(
+            PortfolioItem,
+            id=request.data.get('portfolio_item'),
+        )
+        if portfolio_item.portfolio.artist.user_id != request.user.id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
         serializer = PortfolioItemMediaSerializer(data = request.data)
         if serializer.is_valid():
             serializer.save()
@@ -333,6 +351,8 @@ class PortfolioItemMediaView(APIView):
 
     def delete(self, request, id):
         media = get_object_or_404(PortfolioItemMedia, id=id)
+        if media.portfolio_item.portfolio.artist.user_id != request.user.id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
         media.delete()
         return Response({'message':'media deleted successfully'}, status=status.HTTP_200_OK)
 
@@ -458,9 +478,10 @@ class RateView(APIView):
 
 
     def post(self, request):
+        artist = get_object_or_404(Artist, user=request.user)
         serializer = RateSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
+            serializer.save(artist=artist)
             return Response(status=status.HTTP_204_NO_CONTENT)
         print(serializer.errors)
         return Response(status=status.HTTP_400_BAD_REQUEST)
@@ -468,6 +489,8 @@ class RateView(APIView):
     def patch(self, request):
         rate_id = request.data.get('id')
         rate = get_object_or_404(Rate, id = rate_id)
+        if rate.artist is None or rate.artist.user_id != request.user.id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
         serializer = RateSerializer(rate,data = request.data, partial=True)
         if serializer.is_valid():
             serializer.save()
@@ -476,6 +499,8 @@ class RateView(APIView):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST )
     def delete(self, request, id):
         rate = get_object_or_404(Rate, id=id)
+        if rate.artist is None or rate.artist.user_id != request.user.id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
         rate.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
@@ -494,7 +519,16 @@ class ConnectionRequestView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     def post(self, request):
-        serializer = ConnectionRequestSerializer(data = request.data)
+        sender = get_object_or_404(Artist, user=request.user)
+        receiver = get_object_or_404(Artist, id=request.data.get('receiver'))
+        if sender.pk == receiver.pk:
+            return Response(
+                {'detail': 'You cannot connect with yourself.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        serializer = ConnectionRequestSerializer(
+            data={'sender': sender.pk, 'receiver': receiver.pk}
+        )
         try:
             if serializer.is_valid():
                     con_request = serializer.save()
@@ -522,6 +556,8 @@ class ConnectionRequestView(APIView):
         request_id = request.data['request_id']
         action = request.data.get('action')
         connection_request = get_object_or_404(ConnectionRequest, id=request_id)
+        if connection_request.receiver.user_id != request.user.id:
+            return Response(status=status.HTTP_403_FORBIDDEN)
         if connection_request and action:
             if action == 'accept':
                 connection_request.accept()
@@ -542,6 +578,11 @@ class ConnectionRequestView(APIView):
 
     def delete(self, request,id):
         connection_request = get_object_or_404(ConnectionRequest, id=id)
+        if request.user.id not in {
+            connection_request.sender.user_id,
+            connection_request.receiver.user_id,
+        }:
+            return Response(status=status.HTTP_403_FORBIDDEN)
         connection_request.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 

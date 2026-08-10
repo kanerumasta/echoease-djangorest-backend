@@ -17,6 +17,7 @@ class PortfolioItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = PortfolioItem
         fields = '__all__'
+        read_only_fields = ('portfolio', 'reported', 'public_id', 'created_at', 'updated_at')
 
 
 
@@ -38,6 +39,7 @@ class RateSerializer (serializers.ModelSerializer):
     class Meta:
         model =Rate
         fields = ["id","amount","name", "artist","description"]
+        read_only_fields = ('id', 'artist')
 
 class ArtistSerializer(serializers.ModelSerializer):
     user = UserProfileSerializer(read_only=True)

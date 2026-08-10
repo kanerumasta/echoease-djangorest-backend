@@ -12,6 +12,7 @@ from .models import (
     Rate,
     ConnectionRequest,
     PortfolioItemMedia,
+    ArtistPayoutAccount,
 
 )
 from notification.utils import (
@@ -143,7 +144,35 @@ class GeneralAdmin(admin.ModelAdmin):
     list_display = ['id','__str__']
     list_display_links = ('id','__str__')
 
+
+class ArtistPayoutAccountAdmin(admin.ModelAdmin):
+    list_display = (
+        'user',
+        'channel_code',
+        'account_holder_name',
+        'account_number_last_four',
+        'encryption_key_version',
+        'updated_at',
+    )
+    search_fields = ('user__email', 'account_holder_name')
+    readonly_fields = (
+        'user',
+        'channel_code',
+        'account_holder_name',
+        'account_number_last_four',
+        'encryption_key_version',
+        'updated_at',
+    )
+    exclude = ('encrypted_account_number',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 admin.site.register(ArtistApplication, ArtistApplicationAdmin)
+admin.site.register(ArtistPayoutAccount, ArtistPayoutAccountAdmin)
 admin.site.register(Artist, ArtistAdmin)
 admin.site.register(Genre, GeneralAdmin)
 admin.site.register(Portfolio,GeneralAdmin)
