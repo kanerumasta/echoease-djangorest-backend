@@ -22,6 +22,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from chat.models import Conversation, Message
 from django.db.models import F
 from django.utils.timezone import localtime
+from django.views.decorators.http import require_POST
 
 
 class DashboardView(LoginRequiredMixin,TemplateView):
@@ -69,6 +70,7 @@ class DisputeDetailView(TemplateView):
         context['downpayment'] = downpayment
         return context
 
+@require_POST
 def refund_payment_view(request, dispute_id):
     dispute = get_object_or_404(Dispute, id=dispute_id)
 
@@ -99,6 +101,7 @@ def refund_payment_view(request, dispute_id):
 
 
 
+@require_POST
 def resolve_dispute(request, dispute_id):
     # Retrieve the dispute object
     dispute = get_object_or_404(Dispute, id=dispute_id)
@@ -113,6 +116,7 @@ def resolve_dispute(request, dispute_id):
 
     return redirect('dispute_detail', dispute_id=dispute.id)
 
+@require_POST
 def decrease_reputation_score(request, dispute_id):
     dispute = get_object_or_404(Dispute, id=dispute_id)
     points = request.POST.get('points')
@@ -179,6 +183,7 @@ def user_detail(request, user_id):
 
 from django.shortcuts import redirect
 
+@require_POST
 def suspend_user(request, user_id):
     # Fetch the user object
     user = get_object_or_404(UserAccount, id=user_id)
@@ -198,6 +203,7 @@ def suspend_user(request, user_id):
 
 from django.shortcuts import redirect
 
+@require_POST
 def unsuspend_user(request, user_id):
     # Fetch the user object
     user = get_object_or_404(UserAccount, id=user_id)
@@ -213,6 +219,7 @@ def unsuspend_user(request, user_id):
         return redirect('user_detail', user_id=user.id)
 
     return JsonResponse({'success': False, 'message': 'User is not suspended.'})
+@require_POST
 def warn_user(request, user_id):
     # Fetch the user object
     user = get_object_or_404(UserAccount, id=user_id)
@@ -243,6 +250,7 @@ def portfolio_item_detail(request, item_id):
     return render(request, 'custom_admin/portfolio_item_detail.html', {'portfolio_item': portfolio_item})
 
 
+@require_POST
 def delete_portfolio_item(request, item_id):
     """Handles deletion of a reported portfolio item."""
     portfolio_item = get_object_or_404(PortfolioItem, id=item_id)
@@ -261,6 +269,7 @@ def delete_portfolio_item(request, item_id):
         print(e)
     return redirect('reported_portfolio_items')
 
+@require_POST
 def ignore_portfolio_item(request, item_id):
     """Handles ignoring a reported portfolio item."""
     portfolio_item = get_object_or_404(PortfolioItem, id=item_id)
@@ -356,8 +365,19 @@ def edit_admin_view(request, user_id):
     return render(request, 'custom_admin/edit_admin.html', {'user': user})
 
 # View to delete an admin user
+@require_POST
 def delete_admin_view(request, user_id):
     user = get_object_or_404(UserAccount, id=user_id)
+    if user.pk == request.user.pk:
+        return JsonResponse(
+            {'success': False, 'message': 'You cannot delete your own admin account.'},
+            status=400,
+        )
+    if user.is_superuser and UserAccount.objects.filter(is_superuser=True).count() <= 1:
+        return JsonResponse(
+            {'success': False, 'message': 'The final superuser cannot be deleted.'},
+            status=400,
+        )
     user.delete()
     messages.success(request, 'Admin user deleted successfully!')
     return redirect('admin_users')

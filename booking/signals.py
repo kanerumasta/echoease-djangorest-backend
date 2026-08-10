@@ -6,28 +6,42 @@ import requests
 from notification.models import Notification
 from logs.models import TransactionLogs
 from notification.utils import notify_client_of_completed_booking, notify_artist_of_completed_booking
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 @receiver(post_save, sender=Booking)
 def setLatLong(sender, instance, created, **kwargs):
-    if created:
+    if created and settings.DISTANCE_MATRIX_ENABLED:
         url = settings.DISTANCE_MATRIX_API_URL
         key = settings.DISTANCE_MATRIX_API_KEY
+        if not url or not key:
+            logger.warning(
+                "Booking geocoding skipped because it is not configured",
+                extra={"booking_id": instance.pk},
+            )
+            return
         address = f'{instance.street}, {instance.barangay}, {instance.municipality}, {instance.province}, Philippines'
         params = {
             "address":address,
             "key":key,
         }
-        print('PARAMS', params)
         try:
-            response = requests.post(url,params=params)
+            response = requests.post(url, params=params, timeout=10)
+            response.raise_for_status()
             data = response.json()
             lat = data['result'][0]['geometry']['location']['lat']
             long = data['result'][0]['geometry']['location']['lng']
             instance.latitude = lat
             instance.longitude = long
             instance.save()
-        except Exception as e:
-            print(f'Error fetching latitude and longitude: {str(e)}')
+        except Exception:
+            # Do not log the request URL or exception text: both may contain the API key.
+            logger.warning(
+                "Booking geocoding failed",
+                extra={"booking_id": instance.pk},
+            )
             return
 
 

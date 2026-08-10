@@ -60,15 +60,18 @@ class ConversationModelTestCase(TestCase):
             conversation=self.conversation,
             content="Hello!",
             author=self.user1,
-            created_at=timezone.make_aware(datetime(2024, 11, 23, 10, 0))
         )
         message2 = Message.objects.create(
             conversation=self.conversation,
             content="Hi there!",
             author=self.user2,
+        )
+        Message.objects.filter(pk=message1.pk).update(
+            created_at=timezone.make_aware(datetime(2024, 11, 23, 10, 0))
+        )
+        Message.objects.filter(pk=message2.pk).update(
             created_at=timezone.make_aware(datetime(2024, 11, 23, 10, 30))
         )
 
         # Verify the last message time property returns the correct time format
-        print(self.conversation.last_message_time)
         self.assertEqual(self.conversation.last_message_time, "10:30 AM")

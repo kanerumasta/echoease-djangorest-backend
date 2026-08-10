@@ -1,26 +1,105 @@
+from django.contrib.admin.views.decorators import staff_member_required
 from django.urls import path
-from .views import DashboardView,user_detail,suspend_user,decrease_reputation_score, DisputesView, DisputeDetailView, refund_payment_view, resolve_dispute,unsuspend_user, warn_user,reported_portfolio_items,portfolio_item_detail,delete_portfolio_item,ignore_portfolio_item,revenue_details,admin_users_management,create_admin_view,edit_admin_view,delete_admin_view, chat_support_list, conversation_detail
+
+from .views import (
+    DashboardView,
+    DisputeDetailView,
+    DisputesView,
+    admin_users_management,
+    chat_support_list,
+    conversation_detail,
+    create_admin_view,
+    decrease_reputation_score,
+    delete_admin_view,
+    delete_portfolio_item,
+    edit_admin_view,
+    ignore_portfolio_item,
+    portfolio_item_detail,
+    refund_payment_view,
+    reported_portfolio_items,
+    resolve_dispute,
+    revenue_details,
+    suspend_user,
+    unsuspend_user,
+    user_detail,
+    warn_user,
+)
+
+
+staff = staff_member_required
 
 urlpatterns = [
-    path('admin-dashboard', DashboardView.as_view(), name='admin-dashboard'),
-    path('disputes', DisputesView.as_view(), name='disputes'),
-    path('detail/<int:dispute_id>', DisputeDetailView.as_view(), name='dispute_detail'),
- path('disputes/<int:dispute_id>/refund/', refund_payment_view, name='refund_payment'),
-  path('dispute/<int:dispute_id>/resolve/', resolve_dispute, name='resolve_dispute'),
-  path('dispute/<int:dispute_id>/reputation_decrease/', decrease_reputation_score, name='decrease_reputation'),
-  path('user/<int:user_id>/', user_detail, name='user_detail'),
-  path('users/<int:user_id>/suspend/', suspend_user, name='suspend_user'),
-  path('users/<int:user_id>/unsuspend/',unsuspend_user, name='unsuspend_user'),
-  path('users/<int:user_id>/warn/',warn_user, name='warn_user'),
-    path('reported-items/',reported_portfolio_items, name='reported_portfolio_items'),
-    path('reported-items/<int:item_id>/',portfolio_item_detail, name='reported_portfolio_item_detail'),
-     path('portfolio-item/<int:item_id>/delete/', delete_portfolio_item, name='delete_portfolio_item'),
-    path('portfolio-item/<int:item_id>/ignore/', ignore_portfolio_item, name='ignore_portfolio_item'),
-     path('revenue/', revenue_details, name='revenue-details'),
-      path('admin_users/', admin_users_management, name='admin_users'),  # Manage Admin Users
-    path('create_admin/', create_admin_view, name='create_admin'),  # Create Admin User
-    path('edit_admin/<int:user_id>/',edit_admin_view, name='edit_admin'),  # Edit Admin User
-    path('delete_admin/<int:user_id>/',delete_admin_view, name='delete_admin'),  # Delete Admin User
-    path('chats/',chat_support_list, name='chat_list'),
-    path('chats/<str:conversation_code>/', conversation_detail, name='chat_detail'),
+    path("admin-dashboard", staff(DashboardView.as_view()), name="admin-dashboard"),
+    path("disputes", staff(DisputesView.as_view()), name="disputes"),
+    path(
+        "detail/<int:dispute_id>",
+        staff(DisputeDetailView.as_view()),
+        name="dispute_detail",
+    ),
+    path(
+        "disputes/<int:dispute_id>/refund/",
+        staff(refund_payment_view),
+        name="refund_payment",
+    ),
+    path(
+        "dispute/<int:dispute_id>/resolve/",
+        staff(resolve_dispute),
+        name="resolve_dispute",
+    ),
+    path(
+        "dispute/<int:dispute_id>/reputation_decrease/",
+        staff(decrease_reputation_score),
+        name="decrease_reputation",
+    ),
+    path("user/<int:user_id>/", staff(user_detail), name="user_detail"),
+    path(
+        "users/<int:user_id>/suspend/",
+        staff(suspend_user),
+        name="suspend_user",
+    ),
+    path(
+        "users/<int:user_id>/unsuspend/",
+        staff(unsuspend_user),
+        name="unsuspend_user",
+    ),
+    path("users/<int:user_id>/warn/", staff(warn_user), name="warn_user"),
+    path(
+        "reported-items/",
+        staff(reported_portfolio_items),
+        name="reported_portfolio_items",
+    ),
+    path(
+        "reported-items/<int:item_id>/",
+        staff(portfolio_item_detail),
+        name="reported_portfolio_item_detail",
+    ),
+    path(
+        "portfolio-item/<int:item_id>/delete/",
+        staff(delete_portfolio_item),
+        name="delete_portfolio_item",
+    ),
+    path(
+        "portfolio-item/<int:item_id>/ignore/",
+        staff(ignore_portfolio_item),
+        name="ignore_portfolio_item",
+    ),
+    path("revenue/", staff(revenue_details), name="revenue-details"),
+    path("admin_users/", staff(admin_users_management), name="admin_users"),
+    path("create_admin/", staff(create_admin_view), name="create_admin"),
+    path(
+        "edit_admin/<int:user_id>/",
+        staff(edit_admin_view),
+        name="edit_admin",
+    ),
+    path(
+        "delete_admin/<int:user_id>/",
+        staff(delete_admin_view),
+        name="delete_admin",
+    ),
+    path("chats/", staff(chat_support_list), name="chat_list"),
+    path(
+        "chats/<str:conversation_code>/",
+        staff(conversation_detail),
+        name="chat_detail",
+    ),
 ]

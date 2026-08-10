@@ -182,9 +182,7 @@ __pycache__/
 # C extensions
 *.so
 
-# Django migrations
-*/migrations/*.py
-!*/migrations/__init__.py
+# Django migrations are source code and must be committed with model changes.
 
 # Node modules
 node_modules/

@@ -1,0 +1,560 @@
+openapi: 3.0.3
+info:
+  title: EchoEase API
+  version: 2.0.0
+  description: Versioned backend API contract for EchoEase clients.
+paths:
+  /api/v2/auth/csrf/:
+    get:
+      operationId: auth_csrf_retrieve
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CSRFResponse'
+          description: ''
+  /api/v2/auth/login/:
+    post:
+      operationId: auth_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Login'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredentialResponse'
+          description: ''
+  /api/v2/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Logout'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Logout'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Logout'
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v2/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+  /api/v2/auth/password/change/:
+    post:
+      operationId: auth_password_change_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/auth/password/reset/:
+    post:
+      operationId: auth_password_reset_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailAction'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailAction'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailAction'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+  /api/v2/auth/password/reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirm'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v2/auth/refresh/:
+    post:
+      operationId: auth_refresh_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Refresh'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredentialResponse'
+          description: ''
+  /api/v2/auth/register/:
+    post:
+      operationId: auth_register_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Registration'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Registration'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Registration'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+  /api/v2/auth/sessions/:
+    get:
+      operationId: auth_sessions_list
+      tags:
+      - auth
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AuthenticationSession'
+          description: ''
+  /api/v2/auth/sessions/{session_id}/:
+    delete:
+      operationId: auth_sessions_destroy
+      parameters:
+      - in: path
+        name: session_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - auth
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/auth/sessions/revoke-all/:
+    post:
+      operationId: auth_sessions_revoke_all_create
+      tags:
+      - auth
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/auth/verify-email/:
+    post:
+      operationId: auth_verify_email_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenAction'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenAction'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenAction'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v2/auth/verify-email/resend/:
+    post:
+      operationId: auth_verify_email_resend_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailAction'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EmailAction'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EmailAction'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+components:
+  schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        first_name:
+          type: string
+          readOnly: true
+        last_name:
+          type: string
+          readOnly: true
+          nullable: true
+        role:
+          readOnly: true
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        is_verified:
+          type: boolean
+          readOnly: true
+        account_status:
+          type: string
+          readOnly: true
+      required:
+      - account_status
+      - email
+      - first_name
+      - id
+      - is_verified
+      - last_name
+      - role
+    AuthenticationSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user_agent:
+          type: string
+          readOnly: true
+        ip_address:
+          type: string
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_used_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        current:
+          type: boolean
+          readOnly: true
+      required:
+      - created_at
+      - current
+      - expires_at
+      - id
+      - ip_address
+      - last_used_at
+      - user_agent
+    CSRFResponse:
+      type: object
+      properties:
+        csrf_token:
+          type: string
+      required:
+      - csrf_token
+    ClientTypeEnum:
+      enum:
+      - web
+      - mobile
+      type: string
+      description: |-
+        * `web` - web
+        * `mobile` - mobile
+    CredentialResponse:
+      type: object
+      properties:
+        account:
+          $ref: '#/components/schemas/Account'
+        session_id:
+          type: string
+          format: uuid
+        access_expires_in:
+          type: integer
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+      required:
+      - access_expires_in
+      - account
+      - session_id
+    Detail:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
+    EmailAction:
+      type: object
+      properties:
+        client_type:
+          allOf:
+          - $ref: '#/components/schemas/ClientTypeEnum'
+          default: web
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    Login:
+      type: object
+      properties:
+        client_type:
+          allOf:
+          - $ref: '#/components/schemas/ClientTypeEnum'
+          default: web
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - email
+      - password
+    Logout:
+      type: object
+      properties:
+        client_type:
+          allOf:
+          - $ref: '#/components/schemas/ClientTypeEnum'
+          default: web
+        refresh_token:
+          type: string
+          writeOnly: true
+    NullEnum:
+      enum:
+      - null
+    PasswordChange:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+        new_password:
+          type: string
+          writeOnly: true
+        new_password_retype:
+          type: string
+          writeOnly: true
+      required:
+      - current_password
+      - new_password
+      - new_password_retype
+    PasswordResetConfirm:
+      type: object
+      properties:
+        client_type:
+          allOf:
+          - $ref: '#/components/schemas/ClientTypeEnum'
+          default: web
+        uid:
+          type: string
+        token:
+          type: string
+        new_password:
+          type: string
+          writeOnly: true
+        new_password_retype:
+          type: string
+          writeOnly: true
+      required:
+      - new_password
+      - new_password_retype
+      - token
+      - uid
+    Refresh:
+      type: object
+      properties:
+        client_type:
+          allOf:
+          - $ref: '#/components/schemas/ClientTypeEnum'
+          default: web
+        refresh_token:
+          type: string
+          writeOnly: true
+    Registration:
+      type: object
+      properties:
+        client_type:
+          allOf:
+          - $ref: '#/components/schemas/ClientTypeEnum'
+          default: web
+        email:
+          type: string
+          format: email
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          maxLength: 255
+        password:
+          type: string
+          writeOnly: true
+        password_retype:
+          type: string
+          writeOnly: true
+      required:
+      - email
+      - first_name
+      - last_name
+      - password
+      - password_retype
+    RoleEnum:
+      enum:
+      - artist
+      - client
+      - admin
+      type: string
+      description: |-
+        * `artist` - Artist
+        * `client` - Client
+        * `admin` - Admin
+    TokenAction:
+      type: object
+      properties:
+        client_type:
+          allOf:
+          - $ref: '#/components/schemas/ClientTypeEnum'
+          default: web
+        uid:
+          type: string
+        token:
+          type: string
+      required:
+      - token
+      - uid
+  securitySchemes:
+    sessionJwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Mobile clients send a bearer access token. Browser clients may
+        use the secure access cookie and must also satisfy CSRF checks for unsafe
+        methods.

@@ -3,6 +3,10 @@ from xendit.apis import BalanceApi
 from pprint import pprint
 from django.conf import settings
 import time
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 
 
@@ -43,9 +47,7 @@ def create_payment_invoice(reference_id,redirect_url, amount,payment_type, custo
         # Create an invoice
         api_response = invoice_api_instance.create_invoice(
             create_invoice_request=create_invoice_request ) # type: ignore
-        pprint(api_response)
-        print("Invoice created successfully!")
-        print(api_response.invoice_url)
+        logger.info("Payment invoice created")
         return api_response.invoice_url  # URL that the customer can use to pay
     except xendit.XenditSdkException as e:
         print("XenditSdkException:", e)
@@ -53,7 +55,6 @@ def create_payment_invoice(reference_id,redirect_url, amount,payment_type, custo
 def get_invoice_details(invoice_id):
     try:
         api_response = invoice_api_instance.get_invoice_by_id(invoice_id=invoice_id)
-        pprint(api_response)
         return api_response
     except xendit.XenditSdkException as e:
         print("XenditSdkException:", e)
@@ -82,7 +83,7 @@ def send_payout(booking_id,amount, channel_code,description="Payout Payment"):
     }
     try:
         api_response = api_instance.create_payout(idempotency_key=idempotence_key, create_payout_request=create_payout_request) #type: ignore
-        print(api_response)
+        logger.info("Payout request submitted", extra={"booking_id": booking.pk})
     except xendit.XenditSdkException as e:
         print('XenditSdkException: ',e)
 

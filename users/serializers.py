@@ -25,13 +25,26 @@ class UserAccountSerializer (ModelSerializer):
     profile = ProfileSerializer()
     has_echoee_application = SerializerMethodField()
     class Meta:
-
         model = UserAccount
-        fields =  UserAccount
         fields =  ['id', 'is_deactivated','email','first_name','last_name', 'is_verified', 'is_staff', 'is_active', 'role', 'profile','category','is_roled',
                    'business_permit','doc_image1','doc_image2','doc_image3','doc_image4', 'doc_image5','government_id',
                    'government_id_type','production_page','business_name','business_boost_opted','business_image','has_echoee_application','reputation_score'
                    ]
+        read_only_fields = [
+            'id',
+            'email',
+            'first_name',
+            'last_name',
+            'is_deactivated',
+            'is_verified',
+            'is_staff',
+            'is_active',
+            'role',
+            'is_roled',
+            'business_boost_opted',
+            'has_echoee_application',
+            'reputation_score',
+        ]
 
     def get_has_echoee_application(self, obj):
         request = self.context.get('request', None)

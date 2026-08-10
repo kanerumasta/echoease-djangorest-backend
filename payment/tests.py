@@ -1,4 +1,4 @@
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.contrib.auth import get_user_model
 from booking.models import Booking
 from artists.models import Artist, Rate
@@ -62,3 +62,43 @@ class PaymentRefundTestCase(TestCase):
         self.assertEqual(refund.payment, self.payment)
         self.assertEqual(refund.amount, Decimal("50.00"))
         self.assertEqual(refund.reason, "Overpayment")
+
+
+@override_settings(XENDIT_WEBHOOK_TOKEN="expected-callback-token")
+class XenditWebhookSecurityTest(TestCase):
+    endpoint = "/api/payments/invoice_webhook"
+
+    def test_missing_or_invalid_callback_token_is_rejected(self):
+        missing = self.client.post(
+            self.endpoint,
+            data="{}",
+            content_type="application/json",
+        )
+        invalid = self.client.post(
+            self.endpoint,
+            data="{}",
+            content_type="application/json",
+            HTTP_X_CALLBACK_TOKEN="incorrect-token",
+        )
+
+        self.assertEqual(missing.status_code, 403)
+        self.assertEqual(invalid.status_code, 403)
+
+    def test_valid_callback_token_reaches_payload_validation(self):
+        response = self.client.post(
+            self.endpoint,
+            data="{}",
+            content_type="application/json",
+            HTTP_X_CALLBACK_TOKEN="expected-callback-token",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    @override_settings(XENDIT_WEBHOOK_TOKEN=None)
+    def test_missing_server_configuration_fails_closed(self):
+        response = self.client.post(
+            self.endpoint,
+            data="{}",
+            content_type="application/json",
+            HTTP_X_CALLBACK_TOKEN="anything",
+        )
+        self.assertEqual(response.status_code, 503)

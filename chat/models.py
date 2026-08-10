@@ -2,7 +2,6 @@ from django.db import models
 import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.conf import settings
 from django.utils import timezone
 
 User = settings.AUTH_USER_MODEL
@@ -17,11 +16,11 @@ class Conversation(models.Model):
         return str(self.code)
     @property
     def last_message(self):
-        last_msg = self.messages.order_by('-created_at').first()
+        last_msg = self.messages.order_by('-created_at', '-pk').first()
         return last_msg.content if last_msg else ""
     @property
     def last_message_time(self):
-        last_msg = self.messages.order_by('-created_at').first()
+        last_msg = self.messages.order_by('-created_at', '-pk').first()
         if last_msg:
             return timezone.localtime(last_msg.created_at).strftime('%I:%M %p')  # 10:20 AM format
         return ""
@@ -33,3 +32,6 @@ class Message(models.Model):
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="sent_messages")
     created_at = models.DateTimeField(auto_now_add=True)
     mark_deleted =  models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ("created_at", "pk")

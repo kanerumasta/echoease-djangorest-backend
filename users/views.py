@@ -15,10 +15,26 @@ from .serializers import  ProfileSerializer, UserAccountSerializer, ChangeNameSe
 from rest_framework.decorators import api_view, permission_classes, authentication_classes
 from .models import UserAccount, Profile
 from django.shortcuts import get_object_or_404
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 import pytz
 from rest_framework.authentication import authenticate
 from rest_framework.permissions import AllowAny
+from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from logs.models import UserLogs
+from .throttles import AuthRateThrottle
+
+
+def set_auth_cookie(response, name, value, max_age):
+    response.set_cookie(
+        name,
+        value,
+        max_age=max_age,
+        httponly=settings.AUTH_COOKIE_HTTP_ONLY,
+        secure=settings.AUTH_COOKIE_SECURE,
+        path=settings.AUTH_COOKIE_PATH,
+        samesite=settings.AUTH_COOKIE_SAMESITE,
+    )
 
 
 
@@ -53,34 +69,26 @@ class CustomProviderAuthView(ProviderAuthView):
 
         return response
 class CustomTokenObtainPairView(TokenObtainPairView):
+    throttle_classes = [AuthRateThrottle]
+
     def post(self, request, *args, **kwargs):
         email = request.data.get('email')
         password = request.data.get('password')
         user = authenticate(email=email, password=password)
+
+        if user and user.is_suspended:
+            return Response(
+                {'detail': 'Unable to log in with the provided credentials.'},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
 
         response = super().post(request, *args, **kwargs)
         if response.status_code == 200:
             access_token = response.data.get('access') # type: ignore
             refresh_token = response.data.get('refresh') # type: ignore
 
-            response.set_cookie(
-                'access', access_token,
-                max_age =settings.AUTH_COOKIE_ACCESS_MAX_AGE,
-                httponly=settings.AUTH_COOKIE_HTTP_ONLY,
-                secure=settings.AUTH_COOKIE_SECURE,
-                path=settings.AUTH_COOKIE_PATH,
-                samesite=settings.AUTH_COOKIE_SAMESITE
-                )
-
-            response.set_cookie(
-                'refresh', refresh_token,
-                max_age =settings.AUTH_COOKIE_REFRESH_MAX_AGE,
-                httponly=settings.AUTH_COOKIE_HTTP_ONLY,
-                secure=settings.AUTH_COOKIE_SECURE,
-                path=settings.AUTH_COOKIE_PATH,
-                samesite=settings.AUTH_COOKIE_SAMESITE
-
-                )
+            set_auth_cookie(response, 'access', access_token, settings.AUTH_COOKIE_ACCESS_MAX_AGE)
+            set_auth_cookie(response, 'refresh', refresh_token, settings.AUTH_COOKIE_REFRESH_MAX_AGE)
     #             action = models.CharField(max_length=60)
     # ip_address = models.GenericIPAddressField(null=True, blank=True)
     # timestamp = models.DateTimeField(auto_now_add=True)
@@ -104,6 +112,8 @@ class CustomTokenObtainPairView(TokenObtainPairView):
 
         return response
 class CustomTokenRefreshView(TokenRefreshView):
+    throttle_classes = [AuthRateThrottle]
+
     def post(self, request, *args,**kwargs ):
         refresh_token = request.COOKIES.get('refresh')
 
@@ -112,14 +122,14 @@ class CustomTokenRefreshView(TokenRefreshView):
         response = super().post(request,*args, **kwargs)
         if response.status_code == 200:
             access_token = response.data.get('access') # type: ignore
-            response.set_cookie(
-                'access', access_token,
-                max_age =settings.AUTH_COOKIE_ACCESS_MAX_AGE,
-                httponly=settings.AUTH_COOKIE_HTTP_ONLY,
-                secure=settings.AUTH_COOKIE_SECURE,
-                path=settings.AUTH_COOKIE_PATH,
-                samesite=settings.AUTH_COOKIE_SAMESITE
-
+            rotated_refresh_token = response.data.get('refresh') # type: ignore
+            set_auth_cookie(response, 'access', access_token, settings.AUTH_COOKIE_ACCESS_MAX_AGE)
+            if rotated_refresh_token:
+                set_auth_cookie(
+                    response,
+                    'refresh',
+                    rotated_refresh_token,
+                    settings.AUTH_COOKIE_REFRESH_MAX_AGE,
                 )
         return response
 class CustomTokenVerifyView(TokenVerifyView):
@@ -133,8 +143,22 @@ class CustomTokenVerifyView(TokenVerifyView):
 class LogoutView(APIView):
     def post(self, request):
         response = Response(status=status.HTTP_204_NO_CONTENT)
-        response.delete_cookie('access')
-        response.delete_cookie('refresh')
+        refresh_token = request.COOKIES.get('refresh')
+        if refresh_token:
+            try:
+                RefreshToken(refresh_token).blacklist()
+            except TokenError:
+                pass
+        response.delete_cookie(
+            'access',
+            path=settings.AUTH_COOKIE_PATH,
+            samesite=settings.AUTH_COOKIE_SAMESITE,
+        )
+        response.delete_cookie(
+            'refresh',
+            path=settings.AUTH_COOKIE_PATH,
+            samesite=settings.AUTH_COOKIE_SAMESITE,
+        )
 
         # Log the user activity
         user = request.user  # Assuming the user is authenticated and part of the request
@@ -256,6 +280,14 @@ class PasswordResetView(APIView):
                 if not user.check_password(old_password):
                     return Response({'message':'password is incorrect'}, status=status.HTTP_400_BAD_REQUEST)
 
+                try:
+                    validate_password(new_password, user=user)
+                except ValidationError as exc:
+                    return Response(
+                        {'new_password': list(exc.messages)},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
                 user.set_password(new_password)
                 user.save()
                 return Response(status=status.HTTP_204_NO_CONTENT)
@@ -289,15 +321,6 @@ def is_artist(request):
         return Response(status=status.HTTP_200_OK)
     return Response(status = status.HTTP_400_BAD_REQUEST)
 
-@api_view(['GET'])
-@permission_classes([AllowAny])
-@authentication_classes([])
-def check_email(request, email):
-    user = get_object_or_404(UserAccount, email = email)
-    if user:
-        return Response({'exists':True}, status=status.HTTP_200_OK)
-    return Response({'exists':False},status=status.HTTP_200_OK)
-
 @api_view(['POST'])
 def initiate_boost_auth(request):
     redirect_uri = request.data.get('redirect_uri')
@@ -319,14 +342,10 @@ def authorize_business_boost(request):
         return Response({'error':'code and redirect_uri are required'},status = status.HTTP_400_BAD_REQUEST)
 
     #exchange code with app access token
-    print('client id', settings.FACEBOOK_CLIENT_ID)
     exchange_url = f"https://graph.facebook.com/v13.0/oauth/access_token?client_id={settings.FACEBOOK_CLIENT_ID}&redirect_uri={redirect_uri}&client_secret={settings.FACEBOOK_CLIENT_SECRET}&code={code}"
-
-    print('URL', exchange_url)
 
     response = requests.get(exchange_url)
     response_data = response.json()
-    print(response_data)
     access_token = response_data.get('access_token')
     if not access_token:
         return Response({'error':'Failed to exchange code for access token'},status = status.HTTP_400_BAD_REQUEST)

@@ -24,6 +24,11 @@ from transaction.models import Transaction
 from django.http import JsonResponse
 from notification.utils import notify_artist_of_completed_booking, notify_client_of_completed_booking
 from dispute.models import Dispute
+from .security import require_xendit_webhook_token
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 USER = settings.AUTH_USER_MODEL
 
@@ -71,6 +76,7 @@ from django.shortcuts import get_object_or_404
 
 @csrf_exempt
 @require_POST
+@require_xendit_webhook_token
 def invoice_webhook(request):
     # Gcash 2.3%
     # Grabpay 2.0%
@@ -80,8 +86,7 @@ def invoice_webhook(request):
     try:
         # Parse the JSON payload
         data = json.loads(request.body)
-        pprint(data)
-        print("Webhook received:", data)
+        logger.info("Invoice webhook received", extra={"invoice_id": data.get("id")})
 
         # Extract relevant fields from the webhook data
         invoice_id = data.get("id")
@@ -201,10 +206,11 @@ def invoice_webhook(request):
 
 @csrf_exempt
 @require_POST
+@require_xendit_webhook_token
 def payout_webhook(request):
     try:
         data = json.loads(request.body)
-        pprint(data)
+        logger.info("Payout webhook received")
         status = data['data']['status']
         reference_id = data['data']['reference_id']
         payment_method = data['data']['channel_category']
@@ -315,11 +321,12 @@ def payout_webhook(request):
 
 @csrf_exempt
 @require_POST
+@require_xendit_webhook_token
 def refund_success_webhook(request):
     try:
         # Parse request body
         response = json.loads(request.body)
-        pprint(response)
+        logger.info("Refund success webhook received")
 
         # Extract necessary data
         data = response.get('data', {})
@@ -385,6 +392,7 @@ def refund_success_webhook(request):
 
 @csrf_exempt
 @require_POST
+@require_xendit_webhook_token
 def refund_failed_webhook(request):
     try:
         response = json.loads(request.body)
