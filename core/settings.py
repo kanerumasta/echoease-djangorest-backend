@@ -210,6 +210,15 @@ SPECTACULAR_SETTINGS = {
         'RefundStatusEnum': 'payment.models.Refund.Status',
         'PaymentTypeEnum': 'payment.models.Payment.Type',
         'InvoicePaymentTypeEnum': 'payment.v2_serializers.INVOICE_PAYMENT_TYPE_CHOICES',
+        'DisputePartyEnum': 'dispute.models.Dispute.Party',
+        'DisputeStatusEnum': 'dispute.models.Dispute.Status',
+        'DisputeReasonEnum': 'dispute.models.Dispute.Reason',
+        'DisputeResolutionEnum': 'dispute.models.Dispute.Resolution',
+        'EvidenceMediaTypeEnum': 'dispute.models.DisputeEvidence.MediaType',
+        'PortfolioMediaTypeEnum': 'artists.models.PortfolioItemMedia.MEDIA_TYPES',
+        'ContentReportReasonEnum': 'dispute.models.ContentReport.Reason',
+        'ContentReportStatusEnum': 'dispute.models.ContentReport.Status',
+        'AccountModerationActionEnum': 'dispute.models.AccountModerationAction.Action',
     },
 }
 

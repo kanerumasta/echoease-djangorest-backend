@@ -43,7 +43,10 @@ class DisputeModelTestCase(TestCase):
         self.dispute = Dispute.objects.create(
             dispute_type='artist',
             booking=self.booking,
+            opened_by=self.user,
+            subject_user=self.client,
             artist=self.artist,
+            client=self.client,
             description="Test Dispute"
         )
 
@@ -66,6 +69,9 @@ class DisputeModelTestCase(TestCase):
         dispute = Dispute.objects.create(
             dispute_type="artist",
             booking=self.booking,
+            opened_by=self.user,
+            subject_user=self.client,
+            is_canonical=False,
             artist=self.artist,
             client=self.user,
             reason="performance_quality",
@@ -85,6 +91,9 @@ class DisputeModelTestCase(TestCase):
         dispute = Dispute.objects.create(
             dispute_type="artist",
             booking=self.booking,
+            opened_by=self.user,
+            subject_user=self.client,
+            is_canonical=False,
             artist=self.artist,
             client=self.user,
             reason="no_show",
@@ -96,6 +105,7 @@ class DisputeModelTestCase(TestCase):
             media_type="image",
             description="Screenshot of missed call",
             dispute=dispute,
+            uploaded_by=self.user,
             file="path/to/file.jpg"
         )
 
@@ -141,6 +151,8 @@ class DisputeModelTestCase(TestCase):
         dispute = Dispute.objects.create(
             dispute_type="client",
             booking=self.booking,
+            opened_by=self.client,
+            subject_user=self.user,
             artist=self.artist,
             client=self.user,
             reason="no_show",
@@ -151,7 +163,7 @@ class DisputeModelTestCase(TestCase):
         # Change the status to resolved
         dispute.status = "resolved"
         dispute.is_resolved = True
-        dispute.date_resolved = "2024-11-25"
+        dispute.date_resolved = timezone.now()
         dispute.resolution = "Artist failed to attend the event."
         dispute.save()
 
@@ -166,6 +178,8 @@ class DisputeModelTestCase(TestCase):
         dispute = Dispute.objects.create(
             dispute_type="client",
             booking=self.booking,
+            opened_by=self.client,
+            subject_user=self.user,
             artist=self.artist,
             client=self.user,
             reason="performance_quality",
@@ -173,5 +187,7 @@ class DisputeModelTestCase(TestCase):
             status="under_review"
         )
 
-        # Assuming the string method of the Dispute model is: f'{self.booking}-{self.dispute_type}'
-        self.assertEqual(str(dispute), f'{self.booking}-{dispute.dispute_type}')
+        self.assertEqual(
+            str(dispute),
+            f"Dispute {dispute.public_id} for {self.booking.booking_reference}",
+        )

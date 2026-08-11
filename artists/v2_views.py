@@ -347,7 +347,9 @@ class PublicPortfolioView(APIView):
     @extend_schema(responses=PortfolioItemPublicSerializer(many=True))
     def get(self, request, public_id):
         artist = get_object_or_404(public_artists(), public_id=public_id)
-        items = artist.portfolio.items.prefetch_related("medias").order_by("-created_at", "-pk")
+        items = artist.portfolio.items.exclude(
+            moderation_status=PortfolioItem.ModerationStatus.REMOVED
+        ).prefetch_related("medias").order_by("-created_at", "-pk")
         return Response(
             PortfolioItemPublicSerializer(items, many=True, context={"request": request}).data
         )

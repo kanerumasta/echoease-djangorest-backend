@@ -133,7 +133,10 @@ class ArtistView(APIView):
             ).annotate(
                 total_reviews=Count('bookings__reviews'),
                 total_bookings=Count('bookings'),
-                average_rating=Avg('bookings__reviews__rating'),
+                average_rating=Avg(
+                    'bookings__reviews__rating',
+                    filter=Q(bookings__reviews__is_canonical=True),
+                ),
                 genre_count=Count('genres'),
             )
 
@@ -728,9 +731,18 @@ class ArtistFollowersView(APIView):
 class ReportPortfolioItemView(APIView):
     def post(self, request, item_id):
         item = get_object_or_404(PortfolioItem, pk= item_id)
-        item.reported = True
-        item.save()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        from dispute.services import TrustDomainError, create_content_report
+
+        try:
+            create_content_report(
+                portfolio_item=item,
+                reporter=request.user,
+                reason="other",
+                description="Reported through the legacy endpoint.",
+            )
+        except TrustDomainError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_409_CONFLICT)
+        return Response(status=status.HTTP_201_CREATED)
 
 
 

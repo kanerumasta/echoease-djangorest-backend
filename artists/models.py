@@ -208,6 +208,11 @@ class Portfolio(models.Model):
 
 
 class PortfolioItem(models.Model):
+    class ModerationStatus(models.TextChoices):
+        VISIBLE = "visible", "Visible"
+        UNDER_REVIEW = "under_review", "Under review"
+        REMOVED = "removed", "Removed"
+
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
 
     GROUPS = [
@@ -221,6 +226,12 @@ class PortfolioItem(models.Model):
     description = models.CharField(max_length = 255, null=True, blank=True)
     group = models.CharField(max_length=50,default="portfolio",choices=GROUPS,null=True, blank=True)
     reported = models.BooleanField(default=False)
+    moderation_status = models.CharField(
+        max_length=20,
+        choices=ModerationStatus.choices,
+        default=ModerationStatus.VISIBLE,
+    )
+    moderated_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

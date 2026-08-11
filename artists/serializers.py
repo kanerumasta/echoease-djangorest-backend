@@ -10,22 +10,39 @@ from django.utils import timezone
 class PortfolioItemMediaSerializer(serializers.ModelSerializer):
     class Meta:
         model = PortfolioItemMedia
-        fields = '__all__'
+        fields = ('id', 'public_id', 'media_type', 'file', 'created_at')
+        read_only_fields = ('id', 'public_id', 'created_at')
 
 class PortfolioItemSerializer(serializers.ModelSerializer):
     medias = PortfolioItemMediaSerializer(many=True, read_only=True)
     class Meta:
         model = PortfolioItem
-        fields = '__all__'
-        read_only_fields = ('portfolio', 'reported', 'public_id', 'created_at', 'updated_at')
+        fields = (
+            'id',
+            'public_id',
+            'title',
+            'description',
+            'group',
+            'medias',
+            'created_at',
+            'updated_at',
+        )
+        read_only_fields = ('id', 'public_id', 'created_at', 'updated_at')
 
 
 
 class PortfolioSerializer(serializers.ModelSerializer):
-    items = PortfolioItemSerializer(read_only=True,many=True)
+    items = serializers.SerializerMethodField()
     class Meta:
         model = Portfolio
-        fields = '__all__'
+        fields = ('id', 'items')
+        read_only_fields = fields
+
+    def get_items(self, obj):
+        items = obj.items.exclude(
+            moderation_status=PortfolioItem.ModerationStatus.REMOVED
+        ).prefetch_related('medias')
+        return PortfolioItemSerializer(items, many=True).data
 
 
 

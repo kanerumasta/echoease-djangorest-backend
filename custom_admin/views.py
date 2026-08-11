@@ -1,4 +1,5 @@
 from typing import Any
+import uuid
 from django.shortcuts import render, get_object_or_404, redirect
 from django.shortcuts import render
 from django.views.generic import TemplateView
@@ -6,12 +7,18 @@ from artists.models import Artist, PortfolioItem
 from django.contrib import messages
 from notification.models import Notification
 
-from dispute.models import Dispute
+from dispute.models import AccountModerationAction, Dispute
 from users.models import UserAccount
 from payment.models import Payment
 from booking.models import Booking
 from django.http import JsonResponse
 from payment.services import FinancialDomainError, FinancialIntegrityError, request_refund
+from dispute.services import (
+    TrustDomainError,
+    moderate_account,
+    moderate_portfolio_item,
+    resolve_dispute as resolve_dispute_service,
+)
 from django.utils import timezone
 from django.db.models import Sum, Q
 from datetime import datetime, timedelta
@@ -119,12 +126,15 @@ def resolve_dispute(request, dispute_id):
     dispute = get_object_or_404(Dispute, id=dispute_id)
     resolution = request.POST.get('resolution')
 
-    if not dispute.is_resolved:  # Only mark it as resolved if it's not already resolved
-        dispute.is_resolved = True
-        dispute.date_resolved = timezone.now()
-        dispute.status="resolved"
-        dispute.resolution = resolution
-        dispute.save()  # Save the changes
+    try:
+        resolve_dispute_service(
+            dispute=dispute,
+            moderator=request.user,
+            resolution_code=Dispute.Resolution.NO_ACTION,
+            resolution=resolution or "Reviewed with no further action.",
+        )
+    except TrustDomainError as exc:
+        messages.error(request, str(exc))
 
     return redirect('dispute_detail', dispute_id=dispute.id)
 
@@ -142,28 +152,18 @@ def decrease_reputation_score(request, dispute_id):
         messages.error(request, "Invalid points value.")
         return redirect('dispute_detail', dispute_id=dispute.pk)
 
-    # Decrease reputation based on dispute type
-    if dispute.dispute_type == 'client':
-        user = get_object_or_404(UserAccount, id=dispute.booking.artist.user.pk)
-    else:  # Assume 'artist' for other dispute types
-        user = get_object_or_404(UserAccount, id=dispute.booking.client.pk)
-
-
-    user.decrease_reputation(points)
-    dispute.resolution = "Decreased Reputation"
-    dispute.status = 'resolved'
-    dispute.is_resolved = True
-    dispute.save()
     try:
-        Notification.objects.create(
-            user = user,
-            notification_type= "reputation",
-            title = "Reputation Update",
-            description = f"Your reputation has been decreased by {points} points due to a dispute."
+        dispute = resolve_dispute_service(
+            dispute=dispute,
+            moderator=request.user,
+            resolution_code=Dispute.Resolution.REPUTATION_PENALTY,
+            resolution=f"Reputation decreased by {points} points after moderator review.",
+            penalty_points=points,
         )
-    except Exception as e:
-        print(e)
-    messages.success(request, f"{points} points were successfully deducted from {user.first_name}'s reputation.")
+    except TrustDomainError as exc:
+        messages.error(request, str(exc))
+        return redirect('dispute_detail', dispute_id=dispute.pk)
+    messages.success(request, f"{points} reputation points were deducted.")
     return redirect('dispute_detail', dispute_id=dispute.pk)
 def user_detail(request, user_id):
     # Fetch the user object
@@ -172,11 +172,17 @@ def user_detail(request, user_id):
     if request.method == "POST":
         # Handle suspension
         if "suspend_user" in request.POST:
-            # Mark user as suspended (or any other logic based on your model)
-            user.is_active = False  # Assuming you have an `is_active` field to track suspension
-            user.is_suspended = True
-            user.save()
-            messages.success(request, "User has been suspended successfully.")
+            try:
+                moderate_account(
+                    target_user=user,
+                    moderator=request.user,
+                    action=AccountModerationAction.Action.SUSPEND,
+                    reason="Account suspended from the moderation dashboard.",
+                    idempotency_key=f"admin-{uuid.uuid4().hex}",
+                )
+                messages.success(request, "User has been suspended successfully.")
+            except TrustDomainError as exc:
+                messages.error(request, str(exc))
             return redirect('user_detail', user_id=user.id)
 
         # Handle warning
@@ -202,10 +208,16 @@ def suspend_user(request, user_id):
 
     # Check if the request method is POST (for safety)
     if request.method == "POST":
-        # Mark the user as suspended
-        user.is_active = False
-        user.is_suspended = True
-        user.save()
+        try:
+            moderate_account(
+                target_user=user,
+                moderator=request.user,
+                action=AccountModerationAction.Action.SUSPEND,
+                reason="Account suspended from the moderation dashboard.",
+                idempotency_key=f"admin-{uuid.uuid4().hex}",
+            )
+        except TrustDomainError as exc:
+            messages.error(request, str(exc))
 
         # Redirect back to the user detail page after suspension
         return redirect('user_detail', user_id=user.id)
@@ -222,10 +234,16 @@ def unsuspend_user(request, user_id):
 
     # Check if the user is suspended
     if user.is_suspended:
-        # Mark the user as active and unsuspended
-        user.is_active = True
-        user.is_suspended = False
-        user.save()
+        try:
+            moderate_account(
+                target_user=user,
+                moderator=request.user,
+                action=AccountModerationAction.Action.UNSUSPEND,
+                reason="Account restored from the moderation dashboard.",
+                idempotency_key=f"admin-{uuid.uuid4().hex}",
+            )
+        except TrustDomainError as exc:
+            messages.error(request, str(exc))
 
         # Redirect back to the user detail page after unsuspension
         return redirect('user_detail', user_id=user.id)
@@ -237,17 +255,16 @@ def warn_user(request, user_id):
     user = get_object_or_404(UserAccount, id=user_id)
     message = request.POST.get('message')
 
-    user.warnings = user.warnings + 1
-    user.save()
     try:
-        Notification.objects.create(
-            user = user,
-            notification_type= "warning",
-            title = "Warning Issued",
-            description = message
+        moderate_account(
+            target_user=user,
+            moderator=request.user,
+            action=AccountModerationAction.Action.WARNING,
+            reason=message or "A warning was issued by the moderation team.",
+            idempotency_key=f"admin-{uuid.uuid4().hex}",
         )
-    except Exception as e:
-        print(e)
+    except TrustDomainError as exc:
+        messages.error(request, str(exc))
 
         # Redirect back to the user detail page after unsuspension
     return redirect('user_detail', user_id=user.id)
@@ -264,39 +281,32 @@ def portfolio_item_detail(request, item_id):
 
 @require_POST
 def delete_portfolio_item(request, item_id):
-    """Handles deletion of a reported portfolio item."""
+    """Soft-removes reported content through the audited moderation service."""
     portfolio_item = get_object_or_404(PortfolioItem, id=item_id)
-    portfolio_item.delete()
-
-    artist = portfolio_item.portfolio.artist
     try:
-        Notification.objects.create(
-            user = artist.user,
-            notification_type= "reports",
-            title = "Content Removed Due To Violation",
-            description = f"We've reviewed a report about your content and found that it violates EchoEase's guidelines. As a result, the content has been removed. Please review our guidelines to avoid similar issues in the future. Continued violations may result in further actions on your account."
-
+        moderate_portfolio_item(
+            portfolio_item=portfolio_item,
+            moderator=request.user,
+            decision="remove",
+            note="Content violated EchoEase moderation guidelines.",
         )
-    except Exception as e:
-        print(e)
+    except TrustDomainError as exc:
+        messages.error(request, str(exc))
     return redirect('reported_portfolio_items')
 
 @require_POST
 def ignore_portfolio_item(request, item_id):
     """Handles ignoring a reported portfolio item."""
     portfolio_item = get_object_or_404(PortfolioItem, id=item_id)
-    portfolio_item.reported = False  # Assuming there is an `is_reported` field
-    artist = portfolio_item.portfolio.artist
     try:
-        Notification.objects.create(
-            user = artist.user,
-            notification_type= "reports",
-            title = "Reports Review Update",
-            description = f"Upon reviewing your reported content of {artist.user.first_name.title()} {artist.user.last_name.title()}, our team found no violations of EchoEase guidelines. No action has been taken at this time. Thank You!"
+        moderate_portfolio_item(
+            portfolio_item=portfolio_item,
+            moderator=request.user,
+            decision="dismiss",
+            note="The report was reviewed and no policy violation was found.",
         )
-    except Exception as e:
-        print(e)
-    portfolio_item.save()
+    except TrustDomainError as exc:
+        messages.error(request, str(exc))
     return redirect('reported_portfolio_items')
 
 

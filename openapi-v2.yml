@@ -1334,6 +1334,399 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v2/trust/artists/{public_id}/reviews/:
+    get:
+      operationId: trust_artists_reviews_list
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trust
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReviewPublic'
+          description: ''
+  /api/v2/trust/artists/{public_id}/reviews/summary/:
+    get:
+      operationId: trust_artists_reviews_summary_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trust
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewSummary'
+          description: ''
+  /api/v2/trust/disputes/:
+    get:
+      operationId: trust_disputes_list
+      tags:
+      - trust
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DisputeSerializerV2'
+          description: ''
+    post:
+      operationId: trust_disputes_create
+      tags:
+      - trust
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisputeCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DisputeCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DisputeCreate'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeSerializerV2'
+          description: ''
+  /api/v2/trust/disputes/{public_id}/:
+    get:
+      operationId: trust_disputes_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trust
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeSerializerV2'
+          description: ''
+        '404':
+          description: No response body
+  /api/v2/trust/disputes/{public_id}/cancel/:
+    post:
+      operationId: trust_disputes_cancel_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trust
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeSerializerV2'
+          description: ''
+        '409':
+          description: No response body
+  /api/v2/trust/disputes/{public_id}/evidence/:
+    post:
+      operationId: trust_disputes_evidence_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trust
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvidenceUpload'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EvidenceUpload'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EvidenceUpload'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Evidence'
+          description: ''
+  /api/v2/trust/disputes/{public_id}/evidence/{evidence_id}/download/:
+    get:
+      operationId: trust_disputes_evidence_download_retrieve
+      parameters:
+      - in: path
+        name: evidence_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trust
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+        '404':
+          description: No response body
+  /api/v2/trust/moderation/accounts/{public_id}/actions/:
+    post:
+      operationId: trust_moderation_accounts_actions_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trust
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountModerationCommand'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AccountModerationCommand'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccountModerationCommand'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountModerationAction'
+          description: ''
+  /api/v2/trust/moderation/disputes/:
+    get:
+      operationId: trust_moderation_disputes_list
+      tags:
+      - trust
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DisputeSerializerV2'
+          description: ''
+  /api/v2/trust/moderation/disputes/{public_id}/resolve/:
+    post:
+      operationId: trust_moderation_disputes_resolve_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trust
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisputeResolution'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DisputeResolution'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DisputeResolution'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DisputeSerializerV2'
+          description: ''
+  /api/v2/trust/moderation/reports/:
+    get:
+      operationId: trust_moderation_reports_list
+      tags:
+      - trust
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContentReport'
+          description: ''
+  /api/v2/trust/moderation/reports/{public_id}/decision/:
+    post:
+      operationId: trust_moderation_reports_decision_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - trust
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentDecision'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContentDecision'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContentDecision'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentReport'
+          description: ''
+  /api/v2/trust/reports/:
+    post:
+      operationId: trust_reports_create
+      tags:
+      - trust
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContentReportCreate'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContentReport'
+          description: ''
+  /api/v2/trust/reputation/:
+    get:
+      operationId: trust_reputation_list
+      tags:
+      - trust
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReputationEvent'
+          description: ''
+  /api/v2/trust/reviews/:
+    post:
+      operationId: trust_reviews_create
+      tags:
+      - trust
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReviewCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReviewCreate'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewPublic'
+          description: ''
   /api/v2/users/{public_id}/:
     get:
       operationId: users_retrieve
@@ -1472,6 +1865,61 @@ components:
       - is_verified
       - last_name
       - role
+    AccountModerationAction:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        target_user:
+          allOf:
+          - $ref: '#/components/schemas/TrustUser'
+          readOnly: true
+        moderator:
+          allOf:
+          - $ref: '#/components/schemas/TrustUser'
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/AccountModerationActionEnum'
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - created_at
+      - moderator
+      - public_id
+      - reason
+      - target_user
+    AccountModerationActionEnum:
+      enum:
+      - warning
+      - suspend
+      - unsuspend
+      type: string
+      description: |-
+        * `warning` - Warning
+        * `suspend` - Suspend
+        * `unsuspend` - Unsuspend
+    AccountModerationCommand:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/AccountModerationActionEnum'
+        reason:
+          type: string
+          maxLength: 1000
+          minLength: 5
+      required:
+      - action
+      - reason
     ApplicationApplicant:
       type: object
       properties:
@@ -2199,7 +2647,7 @@ components:
           readOnly: true
           nullable: true
           oneOf:
-          - $ref: '#/components/schemas/CancelledByEnum'
+          - $ref: '#/components/schemas/DisputePartyEnum'
           - $ref: '#/components/schemas/NullEnum'
         created_at:
           type: string
@@ -2305,14 +2753,6 @@ components:
           type: string
       required:
       - csrf_token
-    CancelledByEnum:
-      enum:
-      - client
-      - artist
-      type: string
-      description: |-
-        * `client` - Client
-        * `artist` - Artist
     Capabilities:
       type: object
       properties:
@@ -2347,6 +2787,120 @@ components:
       description: |-
         * `web` - web
         * `mobile` - mobile
+    ContentDecision:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/ContentDecisionDecisionEnum'
+        note:
+          type: string
+          maxLength: 2000
+          minLength: 5
+      required:
+      - decision
+      - note
+    ContentDecisionDecisionEnum:
+      enum:
+      - remove
+      - dismiss
+      type: string
+      description: |-
+        * `remove` - remove
+        * `dismiss` - dismiss
+    ContentReport:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        item_id:
+          type: string
+          format: uuid
+          readOnly: true
+        reporter:
+          allOf:
+          - $ref: '#/components/schemas/TrustUser'
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ContentReportReasonEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ContentReportStatusEnum'
+          readOnly: true
+        moderator_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        decision_note:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - decision_note
+      - description
+      - item_id
+      - moderator_id
+      - public_id
+      - reason
+      - reporter
+      - resolved_at
+      - status
+    ContentReportCreate:
+      type: object
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        reason:
+          $ref: '#/components/schemas/ContentReportReasonEnum'
+        description:
+          type: string
+          maxLength: 2000
+      required:
+      - item_id
+      - reason
+    ContentReportReasonEnum:
+      enum:
+      - spam
+      - harassment
+      - sexual_content
+      - violence
+      - copyright
+      - other
+      type: string
+      description: |-
+        * `spam` - Spam
+        * `harassment` - Harassment
+        * `sexual_content` - Sexual content
+        * `violence` - Violence
+        * `copyright` - Copyright
+        * `other` - Other
+    ContentReportStatusEnum:
+      enum:
+      - open
+      - actioned
+      - dismissed
+      type: string
+      description: |-
+        * `open` - Open
+        * `actioned` - Actioned
+        * `dismissed` - Dismissed
     CredentialResponse:
       type: object
       properties:
@@ -2400,6 +2954,194 @@ components:
       description: |-
         * `debit` - Debit
         * `credit` - Credit
+    DisputeCreate:
+      type: object
+      properties:
+        booking_id:
+          type: string
+          format: uuid
+        reason:
+          $ref: '#/components/schemas/DisputeReasonEnum'
+        description:
+          type: string
+          maxLength: 5000
+          minLength: 10
+      required:
+      - booking_id
+      - description
+      - reason
+    DisputePartyEnum:
+      enum:
+      - client
+      - artist
+      type: string
+      description: |-
+        * `client` - Client
+        * `artist` - Artist
+    DisputeReasonEnum:
+      enum:
+      - performance_quality
+      - cancellation
+      - no_show
+      - miscommunication
+      - delayed_payment
+      - accommodation
+      - safety
+      - other
+      type: string
+      description: |-
+        * `performance_quality` - Performance quality
+        * `cancellation` - Cancellation
+        * `no_show` - No show
+        * `miscommunication` - Miscommunication
+        * `delayed_payment` - Delayed payment
+        * `accommodation` - Accommodation
+        * `safety` - Safety
+        * `other` - Other
+    DisputeResolution:
+      type: object
+      properties:
+        resolution_code:
+          $ref: '#/components/schemas/DisputeResolutionEnum'
+        resolution:
+          type: string
+          maxLength: 5000
+          minLength: 5
+        penalty_points:
+          type: integer
+          maximum: 25
+          minimum: 1
+        payment_id:
+          type: string
+          format: uuid
+        refund_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      required:
+      - resolution
+      - resolution_code
+    DisputeResolutionEnum:
+      enum:
+      - no_action
+      - warning
+      - reputation_penalty
+      - suspension
+      - partial_refund
+      - full_refund
+      type: string
+      description: |-
+        * `no_action` - No action
+        * `warning` - Warning
+        * `reputation_penalty` - Reputation penalty
+        * `suspension` - Suspension
+        * `partial_refund` - Partial refund
+        * `full_refund` - Full refund
+    DisputeSerializerV2:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        booking_id:
+          type: string
+          format: uuid
+          readOnly: true
+        booking_reference:
+          type: string
+          readOnly: true
+        dispute_type:
+          allOf:
+          - $ref: '#/components/schemas/DisputePartyEnum'
+          readOnly: true
+        opened_by:
+          allOf:
+          - $ref: '#/components/schemas/TrustUser'
+          readOnly: true
+        subject_user:
+          allOf:
+          - $ref: '#/components/schemas/TrustUser'
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/DisputeReasonEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DisputeStatusEnum'
+          readOnly: true
+        resolution_code:
+          allOf:
+          - $ref: '#/components/schemas/DisputeResolutionEnum'
+          readOnly: true
+        resolution:
+          type: string
+          readOnly: true
+          nullable: true
+        moderator_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        refund_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        evidences:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        date_resolved:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - booking_id
+      - booking_reference
+      - created_at
+      - date_resolved
+      - description
+      - dispute_type
+      - evidences
+      - moderator_id
+      - opened_by
+      - public_id
+      - reason
+      - refund_id
+      - resolution
+      - resolution_code
+      - status
+      - subject_user
+      - updated_at
+    DisputeStatusEnum:
+      enum:
+      - open
+      - under_review
+      - escalated
+      - resolved
+      - cancelled
+      type: string
+      description: |-
+        * `open` - Open
+        * `under_review` - Under review
+        * `escalated` - Escalated
+        * `resolved` - Resolved
+        * `cancelled` - Cancelled
     EmailAction:
       type: object
       properties:
@@ -2412,6 +3154,62 @@ components:
           format: email
       required:
       - email
+    Evidence:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        media_type:
+          allOf:
+          - $ref: '#/components/schemas/EvidenceMediaTypeEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+          nullable: true
+        uploaded_by:
+          allOf:
+          - $ref: '#/components/schemas/TrustUser'
+          readOnly: true
+        download_url:
+          type: string
+          format: uri
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - download_url
+      - media_type
+      - public_id
+      - uploaded_by
+    EvidenceMediaTypeEnum:
+      enum:
+      - image
+      - document
+      type: string
+      description: |-
+        * `image` - Image
+        * `document` - Document
+    EvidenceUpload:
+      type: object
+      properties:
+        media_type:
+          $ref: '#/components/schemas/EvidenceMediaTypeEnum'
+        description:
+          type: string
+          maxLength: 1000
+        file:
+          type: string
+          format: uri
+      required:
+      - file
+      - media_type
     GenreV2:
       type: object
       properties:
@@ -2617,14 +3415,6 @@ components:
         refresh_token:
           type: string
           writeOnly: true
-    MediaTypeEnum:
-      enum:
-      - video
-      - image
-      type: string
-      description: |-
-        * `video` - Video
-        * `image` - Image
     NullEnum:
       enum:
       - null
@@ -3181,7 +3971,7 @@ components:
           readOnly: true
         media_type:
           allOf:
-          - $ref: '#/components/schemas/MediaTypeEnum'
+          - $ref: '#/components/schemas/PortfolioMediaTypeEnum'
           readOnly: true
         file:
           type: string
@@ -3197,6 +3987,14 @@ components:
       - file
       - media_type
       - public_id
+    PortfolioMediaTypeEnum:
+      enum:
+      - video
+      - image
+      type: string
+      description: |-
+        * `video` - Video
+        * `image` - Image
     PortfolioMediaUpload:
       type: object
       properties:
@@ -3205,7 +4003,7 @@ components:
           format: uuid
           writeOnly: true
         media_type:
-          $ref: '#/components/schemas/MediaTypeEnum'
+          $ref: '#/components/schemas/PortfolioMediaTypeEnum'
         file:
           type: string
           format: uri
@@ -3599,6 +4397,49 @@ components:
       - last_name
       - password
       - password_retype
+    ReputationEvent:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SourceEnum'
+          readOnly: true
+        delta:
+          type: integer
+          readOnly: true
+        resulting_score:
+          type: integer
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        dispute_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        booking_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - booking_id
+      - created_at
+      - delta
+      - dispute_id
+      - public_id
+      - reason
+      - resulting_score
+      - source
     ResolvedDay:
       type: object
       properties:
@@ -3624,6 +4465,67 @@ components:
       required:
       - end_time
       - start_time
+    ReviewCreate:
+      type: object
+      properties:
+        booking_id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        feedback:
+          type: string
+          maxLength: 2000
+      required:
+      - booking_id
+      - rating
+    ReviewPublic:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        booking_id:
+          type: string
+          format: uuid
+          readOnly: true
+        rating:
+          type: integer
+          readOnly: true
+        feedback:
+          type: string
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/TrustUser'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author
+      - booking_id
+      - created_at
+      - feedback
+      - public_id
+      - rating
+    ReviewSummary:
+      type: object
+      properties:
+        average_rating:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+          nullable: true
+        review_count:
+          type: integer
+      required:
+      - average_rating
+      - review_count
     RoleEnum:
       enum:
       - client
@@ -3665,6 +4567,16 @@ components:
       required:
       - public_id
       - updated_at
+    SourceEnum:
+      enum:
+      - booking_completion
+      - dispute_resolution
+      - moderation
+      type: string
+      description: |-
+        * `booking_completion` - Booking completion
+        * `dispute_resolution` - Dispute resolution
+        * `moderation` - Moderation
     TokenAction:
       type: object
       properties:
@@ -3691,6 +4603,17 @@ components:
         * `final_payment` - Final Payment
         * `payout` - Payout
         * `refund` - Refund
+    TrustUser:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+      required:
+      - display_name
+      - public_id
     UnavailableDateSerializerV2:
       type: object
       properties:

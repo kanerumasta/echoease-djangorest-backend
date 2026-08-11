@@ -416,6 +416,17 @@ def process_payout_event(payload):
                 "updated_at",
             )
         )
+        from dispute.models import ReputationEvent
+        from dispute.services import adjust_reputation
+
+        adjust_reputation(
+            user=booking.artist.user,
+            delta=5,
+            source=ReputationEvent.Source.BOOKING_COMPLETION,
+            reason=f"Completed booking {booking.booking_reference}",
+            idempotency_key=f"booking-{booking.public_id}-completion-reputation",
+            booking=booking,
+        )
     Notification.objects.create(
         user=booking.artist.user,
         notification_type="dibursement_received",

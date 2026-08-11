@@ -33,7 +33,7 @@ class UserAccountModelTest(TestCase):
     def test_increase_reputation(self):
         initial_score = self.user.reputation_score
         self.user.increase_reputation(10)
-        self.assertEqual(self.user.reputation_score, initial_score + 10)
+        self.assertEqual(self.user.reputation_score, min(initial_score + 10, 100))
 
     def test_suspend_user(self):
         self.user.suspend()

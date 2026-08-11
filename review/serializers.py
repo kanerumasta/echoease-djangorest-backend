@@ -1,18 +1,12 @@
 from rest_framework import serializers
-from .models import Review
-from users.serializers import UserAccountSerializer
 
-class ReviewsSerializer(serializers.ModelSerializer):
-    client = serializers.SerializerMethodField()
-    client_id = serializers.PrimaryKeyRelatedField(
-        queryset=UserAccountSerializer.Meta.model.objects.all(),
-        source='client',
-        write_only=True
-    )  # Used for posting new data
+from dispute.v2_serializers import ReviewPublicSerializer
 
-    class Meta:
-        model = Review
-        fields = '__all__'
 
-    def get_client(self, obj):
-        return UserAccountSerializer(obj.client).data
+class ReviewsSerializer(serializers.Serializer):
+    booking = serializers.IntegerField(write_only=True)
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+    feedback = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+
+
+SafeReviewSerializer = ReviewPublicSerializer

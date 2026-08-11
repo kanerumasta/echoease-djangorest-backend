@@ -119,14 +119,32 @@ class UserAccount(AbstractBaseUser, PermissionsMixin):
         return ' '.join(part for part in (self.first_name, self.last_name) if part).strip()
 
     def decrease_reputation(self, points=5):
-        """Decrease reputation score but prevent it from going below zero."""
-        self.reputation_score = max(self.reputation_score - points, 0)
-        self.save()
+        """Compatibility wrapper that still creates an immutable audit event."""
+        from dispute.models import ReputationEvent
+        from dispute.services import adjust_reputation
+
+        event = adjust_reputation(
+            user=self,
+            delta=-int(points),
+            source=ReputationEvent.Source.MODERATION,
+            reason="Legacy reputation decrease",
+            idempotency_key=f"legacy-reputation-{uuid.uuid4().hex}",
+        )
+        self.reputation_score = event.resulting_score
 
     def increase_reputation(self, points=1):
-        """Increase reputation score"""
-        self.reputation_score += points
-        self.save()
+        """Compatibility wrapper that still creates an immutable audit event."""
+        from dispute.models import ReputationEvent
+        from dispute.services import adjust_reputation
+
+        event = adjust_reputation(
+            user=self,
+            delta=int(points),
+            source=ReputationEvent.Source.MODERATION,
+            reason="Legacy reputation increase",
+            idempotency_key=f"legacy-reputation-{uuid.uuid4().hex}",
+        )
+        self.reputation_score = event.resulting_score
 
     def suspend(self):
         """Set the user's account as suspended."""
