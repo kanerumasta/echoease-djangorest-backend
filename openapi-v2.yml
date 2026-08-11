@@ -978,6 +978,143 @@ paths:
           description: ''
         '409':
           description: No response body
+  /api/v2/payments/:
+    get:
+      operationId: payments_list
+      tags:
+      - payments
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentSerializerV2'
+          description: ''
+  /api/v2/payments/{public_id}/:
+    get:
+      operationId: payments_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - payments
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentSerializerV2'
+          description: ''
+        '404':
+          description: No response body
+  /api/v2/payments/{public_id}/refunds/:
+    post:
+      operationId: payments_refunds_create
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RefundCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefundCreate'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefundSerializerV2'
+          description: ''
+  /api/v2/payments/invoices/:
+    post:
+      operationId: payments_invoices_create
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InvoiceCreate'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvoicePaymentSerializerV2'
+          description: ''
+  /api/v2/payments/ledger/:
+    get:
+      operationId: payments_ledger_list
+      tags:
+      - payments
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LedgerEntry'
+          description: ''
+  /api/v2/payments/ledger/{public_id}/:
+    get:
+      operationId: payments_ledger_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - payments
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerEntry'
+          description: ''
+        '404':
+          description: No response body
   /api/v2/schedule/artists/{public_id}/calendar/:
     get:
       operationId: schedule_artists_calendar_retrieve
@@ -2255,6 +2392,14 @@ components:
           type: string
       required:
       - detail
+    DirectionEnum:
+      enum:
+      - debit
+      - credit
+      type: string
+      description: |-
+        * `debit` - Debit
+        * `credit` - Credit
     EmailAction:
       type: object
       properties:
@@ -2287,6 +2432,165 @@ components:
       description: |-
         * `portfolio` - Portfolio
         * `event` - Event
+    InvoiceCreate:
+      type: object
+      properties:
+        booking_id:
+          type: string
+          format: uuid
+        payment_type:
+          $ref: '#/components/schemas/InvoicePaymentTypeEnum'
+        redirect_url:
+          type: string
+          format: uri
+          maxLength: 1000
+      required:
+      - booking_id
+      - payment_type
+      - redirect_url
+    InvoicePaymentSerializerV2:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        payment_reference:
+          type: string
+          readOnly: true
+        payment_type:
+          allOf:
+          - $ref: '#/components/schemas/PaymentTypeEnum'
+          readOnly: true
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        net_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        processing_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        echoease_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        payment_method:
+          type: string
+          readOnly: true
+          nullable: true
+        payer_channel:
+          type: string
+          readOnly: true
+          nullable: true
+        payment_date:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        refunds:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefundSerializerV2'
+          readOnly: true
+        invoice_url:
+          type: string
+          format: uri
+          readOnly: true
+      required:
+      - amount
+      - echoease_fee
+      - invoice_url
+      - net_amount
+      - paid_at
+      - payer_channel
+      - payment_date
+      - payment_method
+      - payment_reference
+      - payment_status
+      - payment_type
+      - processing_fee
+      - public_id
+      - refunds
+    InvoicePaymentTypeEnum:
+      enum:
+      - downpayment
+      - final_payment
+      type: string
+      description: |-
+        * `downpayment` - Downpayment
+        * `final_payment` - Final payment
+    LedgerEntry:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        transaction_reference:
+          type: string
+          readOnly: true
+        transaction_type:
+          allOf:
+          - $ref: '#/components/schemas/TransactionTypeEnum'
+          readOnly: true
+        direction:
+          allOf:
+          - $ref: '#/components/schemas/DirectionEnum'
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          nullable: true
+        booking_id:
+          type: string
+          format: uuid
+          readOnly: true
+        payment_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        refund_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - booking_id
+      - created_at
+      - direction
+      - payment_id
+      - public_id
+      - refund_id
+      - title
+      - transaction_reference
+      - transaction_type
     Login:
       type: object
       properties:
@@ -2663,6 +2967,106 @@ components:
           type: string
           format: date-time
           readOnly: true
+    PaymentSerializerV2:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        payment_reference:
+          type: string
+          readOnly: true
+        payment_type:
+          allOf:
+          - $ref: '#/components/schemas/PaymentTypeEnum'
+          readOnly: true
+        payment_status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        net_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        processing_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        echoease_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        payment_method:
+          type: string
+          readOnly: true
+          nullable: true
+        payer_channel:
+          type: string
+          readOnly: true
+          nullable: true
+        payment_date:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        refunds:
+          type: array
+          items:
+            $ref: '#/components/schemas/RefundSerializerV2'
+          readOnly: true
+      required:
+      - amount
+      - echoease_fee
+      - net_amount
+      - paid_at
+      - payer_channel
+      - payment_date
+      - payment_method
+      - payment_reference
+      - payment_status
+      - payment_type
+      - processing_fee
+      - public_id
+      - refunds
+    PaymentStatusEnum:
+      enum:
+      - pending
+      - paid
+      - failed
+      - expired
+      - refunded
+      - partially_refunded
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `paid` - Paid
+        * `failed` - Failed
+        * `expired` - Expired
+        * `refunded` - Refunded
+        * `partially_refunded` - Partially Refunded
+    PaymentTypeEnum:
+      enum:
+      - downpayment
+      - final_payment
+      - payout
+      type: string
+      description: |-
+        * `downpayment` - Downpayment
+        * `final_payment` - Final Payment
+        * `payout` - Payout
     PayoutAccount:
       type: object
       properties:
@@ -3109,6 +3513,64 @@ components:
         refresh_token:
           type: string
           writeOnly: true
+    RefundCreate:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        reason:
+          type: string
+          maxLength: 1000
+      required:
+      - amount
+      - reason
+    RefundSerializerV2:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RefundStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - amount
+      - completed_at
+      - created_at
+      - public_id
+      - reason
+      - status
+    RefundStatusEnum:
+      enum:
+      - pending
+      - succeeded
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `succeeded` - Succeeded
+        * `failed` - Failed
     Registration:
       type: object
       properties:
@@ -3217,6 +3679,18 @@ components:
       required:
       - token
       - uid
+    TransactionTypeEnum:
+      enum:
+      - downpayment
+      - final_payment
+      - payout
+      - refund
+      type: string
+      description: |-
+        * `downpayment` - Down Payment
+        * `final_payment` - Final Payment
+        * `payout` - Payout
+        * `refund` - Refund
     UnavailableDateSerializerV2:
       type: object
       properties:

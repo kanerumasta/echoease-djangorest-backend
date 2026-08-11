@@ -11,7 +11,7 @@ from users.models import UserAccount
 from payment.models import Payment
 from booking.models import Booking
 from django.http import JsonResponse
-from payment.utils import refund_payment
+from payment.services import FinancialDomainError, FinancialIntegrityError, request_refund
 from django.utils import timezone
 from django.db.models import Sum, Q
 from datetime import datetime, timedelta
@@ -83,19 +83,31 @@ def refund_payment_view(request, dispute_id):
             # Handle invalid payment_id (empty or None)
             return render(request, 'custom_admin/dispute_detail.html', {'dispute': dispute, 'error': 'Invalid payment ID.'})
 
-        payment = get_object_or_404(Payment, pk=payment_id)
+        payment = get_object_or_404(
+            Payment,
+            pk=payment_id,
+            booking=dispute.booking,
+            is_canonical=True,
+        )
 
-        # Process the refund
-        success = refund_payment(amount, payment.payment_id, payment_id, reason)
-
-        if success:
-            # Refund successful, you can mark the payment as refunded
-            Payment.objects.filter(id=payment_id).update(is_refunded=True)
+        try:
+            request_refund(
+                payment=payment,
+                amount=amount,
+                reason=reason or "Dispute resolution",
+                requested_by=request.user,
+                idempotency_key=f"dispute-{dispute.pk}-payment-{payment.pk}-refund",
+            )
             dispute.resolution = 'Refund'
+            dispute.save(update_fields=("resolution",))
             return redirect('dispute_detail', dispute_id=dispute.id)
-        else:
-            # Handle failure
-            return render(request, 'custom_admin/dispute_detail.html', {'dispute': dispute, 'error': 'Refund failed'})
+        except (FinancialDomainError, FinancialIntegrityError) as exc:
+            return render(
+                request,
+                'custom_admin/dispute_detail.html',
+                {'dispute': dispute, 'error': str(exc)},
+                status=409,
+            )
 
     return render(request, 'custom_admin/dispute_detail.html', {'dispute': dispute})
 

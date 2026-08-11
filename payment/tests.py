@@ -38,7 +38,7 @@ class PaymentRefundTestCase(TestCase):
             user=self.client_user,
             title="Test Payment",
             payment_reference="REF12345",
-            payment_status="completed",
+            payment_status="paid",
             booking=self.booking,
             amount=Decimal("100.00"),
             net_amount=Decimal("95.00"),
@@ -48,7 +48,7 @@ class PaymentRefundTestCase(TestCase):
     def test_create_payment(self):
         self.assertEqual(self.payment.booking, self.booking)
         self.assertEqual(self.payment.amount, Decimal("100.00"))
-        self.assertEqual(self.payment.payment_status, "completed")
+        self.assertEqual(self.payment.payment_status, "paid")
 
     def test_create_refund(self):
         # Create a refund

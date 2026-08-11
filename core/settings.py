@@ -206,6 +206,10 @@ SPECTACULAR_SETTINGS = {
     'ENUM_NAME_OVERRIDES': {
         'ArtistApplicationStatusEnum': 'artists.models.ArtistApplication.Status',
         'BookingStatusEnum': 'booking.models.Booking.Status',
+        'PaymentStatusEnum': 'payment.models.Payment.Status',
+        'RefundStatusEnum': 'payment.models.Refund.Status',
+        'PaymentTypeEnum': 'payment.models.Payment.Type',
+        'InvoicePaymentTypeEnum': 'payment.v2_serializers.INVOICE_PAYMENT_TYPE_CHOICES',
     },
 }
 

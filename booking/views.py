@@ -15,7 +15,13 @@ from payment.models import Payment
 from datetime import timedelta, datetime
 from django.utils.timezone import now, make_aware
 
-from payment.utils import refund_payment, send_compensation_fee
+from payment.services import (
+    FinancialDomainError,
+    FinancialIntegrityError,
+    prepare_compensation_payout,
+    request_refund,
+    submit_payout,
+)
 from notification.utils import (
     notify_client_of_accepted_booking,
     notify_artist_of_paid_downpayment,
@@ -188,6 +194,7 @@ class BookingCancelView(views.APIView):
             id=id,
         )
         cancel_reason = request.data.get('cancel_reason', 'No reason stated')
+        compensation_payout = None
         event_date = booking.event_date
         today = datetime.now().date()
 
@@ -217,29 +224,57 @@ class BookingCancelView(views.APIView):
                 else:  # Less than 2 days before
                     amount = Decimal(0)
                     compensation_amount = downpayment.amount - 50
-                    send_compensation_fee(booking_id=booking.pk, amount=compensation_amount, channel_code=booking.artist.channel_code)
+                    try:
+                        compensation_payout = prepare_compensation_payout(
+                            booking=booking,
+                            amount=compensation_amount,
+                        )
+                    except (FinancialDomainError, FinancialIntegrityError) as exc:
+                        return Response(
+                            {'message': str(exc)},
+                            status=status.HTTP_409_CONFLICT,
+                        )
 
             elif cancelled_by == 'artist':
                 amount = downpayment.amount - 50
 
             if amount > 0:
-                refundSuccess = refund_payment(
-                    amount=amount,
-                    invoice_id=downpayment.payment_id,
-                    payment_id=downpayment.pk,
-                    reason="CANCELLATION"
-                )
+                try:
+                    request_refund(
+                        payment=downpayment,
+                        amount=amount,
+                        reason=cancel_reason,
+                        requested_by=request.user,
+                        idempotency_key=(
+                            f"booking-cancel-{booking.pk}-{downpayment.pk}-refund"
+                        ),
+                    )
+                except (FinancialDomainError, FinancialIntegrityError) as exc:
+                    return Response(
+                        {'message': str(exc)},
+                        status=status.HTTP_409_CONFLICT,
+                    )
 
-                if refundSuccess:
-                    booking.status = 'cancelled'
-                    booking.cancelled_by = cancelled_by
-                    booking.cancel_reason = cancel_reason
-                    booking.save()
+                # The provider callback records the successful refund and its
+                # corresponding immutable ledger entry.
+                booking.status = 'cancelled'
+                booking.cancelled_by = cancelled_by
+                booking.cancel_reason = cancel_reason
+                booking.save()
 
         # Perform the cancellation
         booking.cancel(cancelled_by=cancelled_by)
         booking.cancel_reason = cancel_reason
         booking.save()
+
+        compensation_pending = False
+        if compensation_payout:
+            try:
+                submit_payout(compensation_payout)
+            except FinancialDomainError:
+                # The durable pending payout can be safely retried with the same
+                # provider idempotency key without undoing the cancellation.
+                compensation_pending = True
 
         # Create notification
         if cancelled_by == 'client':
@@ -272,7 +307,19 @@ class BookingCancelView(views.APIView):
         elif cancelled_by == 'artist':
             notify_client_of_cancelled_booking(user=booking.client, booking=booking)
 
-        return Response({'message': 'Booking cancellation successful, notification sent.'}, status=status.HTTP_200_OK)
+        return Response(
+            {
+                'message': 'Booking cancellation successful, notification sent.',
+                'compensation_status': (
+                    'pending_retry' if compensation_pending else 'submitted'
+                ) if compensation_payout else None,
+            },
+            status=(
+                status.HTTP_202_ACCEPTED
+                if compensation_pending
+                else status.HTTP_200_OK
+            ),
+        )
 
 
 
