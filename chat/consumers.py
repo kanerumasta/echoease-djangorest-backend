@@ -1,78 +1,94 @@
-# import json
-from asgiref.sync import sync_to_async
-from django.shortcuts import get_object_or_404
-from .models import Conversation, Message
 import json
-from channels.generic.websocket import AsyncWebsocketConsumer
-from django.contrib.auth.models import AnonymousUser
-from .serializers import MessageSerializer
-from notification.utils import notify_user_of_new_message
-from channels.layers import get_channel_layer
+from collections import deque
+from time import monotonic
 
-class ChatConsumer(AsyncWebsocketConsumer):
+from channels.db import database_sync_to_async
+from channels.generic.websocket import AsyncJsonWebsocketConsumer
+
+from .models import Conversation
+from .services import MessagingConflict, MessagingError, MessagingForbidden, send_message
+
+
+class ChatConsumer(AsyncJsonWebsocketConsumer):
     async def connect(self):
-        print('attempt to connect')
-        self.room_name = self.scope["url_route"]["kwargs"]["room_name"]
-        self.room_group_name = f"chat_{self.room_name}"
-        self.conversation = await self.get_conversation_or_404(self.room_name)
-        if self.scope['user'] == AnonymousUser():
-            print('anon')
+        user = self.scope.get("user")
+        if not user or not user.is_authenticated:
+            await self.close(code=4401)
             return
+        self.room_name = str(self.scope["url_route"]["kwargs"]["room_name"])
+        self.room_group_name = f"chat_{self.room_name}"
+        self.conversation = await self.get_conversation(self.room_name, user.pk)
+        if self.conversation is None:
+            await self.close(code=4403)
+            return
+        self.message_times = deque()
         await self.channel_layer.group_add(self.room_group_name, self.channel_name)
         await self.accept()
 
     async def disconnect(self, close_code):
-        print(close_code)
-        await self.channel_layer.group_discard(self.room_group_name, self.channel_name)
-
-
-#PUT AUTHOR TO CONVERSATION
-    async def receive(self, text_data):
-        message = text_data
-        print(message)
-
-        if self.scope['user']:
-            new_message = await sync_to_async(Message.objects.create)(
-                conversation = self.conversation,
-                author = self.scope['user'],
-                content = message
+        if hasattr(self, "room_group_name"):
+            await self.channel_layer.group_discard(
+                self.room_group_name,
+                self.channel_name,
             )
-            serializer = MessageSerializer(new_message)
 
+    async def receive_json(self, content, **kwargs):
+        if not isinstance(content, dict):
+            await self.send_json({"type": "error", "detail": "A JSON object is required."})
+            return
+        now = monotonic()
+        while self.message_times and self.message_times[0] <= now - 10:
+            self.message_times.popleft()
+        if len(self.message_times) >= 5:
+            await self.send_json({"type": "error", "detail": "Message rate limit exceeded."})
+            return
+        self.message_times.append(now)
 
-             # Send message notification
-            receiver = await self.get_receiver()  # Use async method to fetch receiver
-            if receiver:
-                notif_channel_layer = get_channel_layer()
-                group_name = f"user_{receiver.id}"
-                sender = self.scope['user']
-                # Send message to receiver's WebSocket group
-                await notif_channel_layer.group_send(  # type: ignore
-                    group_name,
-                    {
-                        'message':message,
-                        'type': 'message_notification',
-                        'sender': f'{sender.first_name} {sender.last_name}',
-                    }
-                )
-
-
-
-
-        await self.channel_layer.group_send(
-            self.room_group_name, {"type": "chat_message", "message":serializer.data}
-        )
+        message_content = content.get("content")
+        idempotency_key = content.get("idempotency_key")
+        if not isinstance(message_content, str) or not isinstance(idempotency_key, str):
+            await self.send_json(
+                {"type": "error", "detail": "content and idempotency_key are required."}
+            )
+            return
+        if len(idempotency_key) > 64 or any(char.isspace() for char in idempotency_key):
+            await self.send_json({"type": "error", "detail": "Invalid idempotency key."})
+            return
+        try:
+            message, created = await self.persist_message(
+                message_content,
+                idempotency_key,
+            )
+        except MessagingForbidden as exc:
+            await self.send_json({"type": "error", "detail": str(exc), "code": 403})
+            return
+        except MessagingConflict as exc:
+            await self.send_json({"type": "error", "detail": str(exc), "code": 409})
+            return
+        except MessagingError as exc:
+            await self.send_json({"type": "error", "detail": str(exc), "code": 400})
+            return
+        if not created:
+            await self.send_json(
+                {
+                    "type": "message.ack",
+                    "message_id": str(message.public_id),
+                    "created": False,
+                }
+            )
 
     async def chat_message(self, event):
-        message = event["message"]
-        await self.send(text_data=json.dumps( message))
+        await self.send_json({"type": "message.created", "message": event["message"]})
 
+    @database_sync_to_async
+    def get_conversation(self, room_name, user_id):
+        return Conversation.objects.filter(code=room_name, participants__id=user_id).first()
 
-
-    @sync_to_async
-    def get_conversation_or_404(self, room_name):
-        return get_object_or_404(Conversation, code=room_name)
-    @sync_to_async
-    def get_receiver(self):
-        # Fetch the first participant who is not the sender (scope['user'])
-        return self.conversation.participants.exclude(id=self.scope['user'].id).first()
+    @database_sync_to_async
+    def persist_message(self, content, idempotency_key):
+        return send_message(
+            conversation=self.conversation,
+            author=self.scope["user"],
+            content=content,
+            idempotency_key=idempotency_key,
+        )

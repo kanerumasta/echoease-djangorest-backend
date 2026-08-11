@@ -191,6 +191,8 @@ REST_FRAMEWORK = {
         'anon': getenv('API_ANON_RATE', '100/hour'),
         'user': getenv('API_USER_RATE', '1000/hour'),
         'auth': getenv('API_AUTH_RATE', '10/minute'),
+        'messaging_send': getenv('API_MESSAGING_SEND_RATE', '60/minute'),
+        'websocket_ticket': getenv('API_WEBSOCKET_TICKET_RATE', '20/minute'),
     },
 
 }
@@ -373,6 +375,10 @@ CELERY_BEAT_SCHEDULE = {
     },
     'cleanup_authentication_sessions': {
         'task': 'identity.tasks.cleanup_authentication_sessions',
+        'schedule': 24 * 60 * 60.0,
+    },
+    'cleanup_websocket_tickets': {
+        'task': 'chat.tasks.cleanup_websocket_tickets',
         'schedule': 24 * 60 * 60.0,
     },
 

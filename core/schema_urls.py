@@ -9,4 +9,6 @@ urlpatterns = [
     path("api/v2/bookings/", include("booking.v2_urls")),
     path("api/v2/payments/", include("payment.v2_urls")),
     path("api/v2/trust/", include("dispute.v2_urls")),
+    path("api/v2/messaging/", include("chat.v2_urls")),
+    path("api/v2/notifications/", include("notification.v2_urls")),
 ]

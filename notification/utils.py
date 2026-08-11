@@ -4,8 +4,6 @@ from asgiref.sync import async_to_sync
 def notify_artist_of_new_booking(artist, booking):
     channel_layer = get_channel_layer()
     group_name = f"user_{artist.id}"
-    print('GROUP NAME IS',group_name)
-
     # Send message to artist's WebSocket group
     async_to_sync(channel_layer.group_send)( # type: ignore
         group_name,

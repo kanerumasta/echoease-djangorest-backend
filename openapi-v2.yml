@@ -4,6 +4,2288 @@ info:
   version: 2.0.0
   description: Versioned backend API contract for EchoEase clients.
 paths:
+  /api/activate/:
+    post:
+      operationId: api_activate_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/:
+    get:
+      operationId: api_artists_retrieve
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/{artist_id}/followers:
+    get:
+      operationId: api_artists_followers_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/{artist_id}/following:
+    get:
+      operationId: api_artists_following_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/{id}/rates:
+    get:
+      operationId: api_artists_rates_retrieve_3
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_rates_create_3
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_rates_partial_update_3
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_artists_rates_destroy_3
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/{id}:
+    get:
+      operationId: api_artists_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_create_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_partial_update_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/accepted-ids:
+    get:
+      operationId: api_artists_accepted_ids_retrieve
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/artists/accepted-ids/{id}:
+    get:
+      operationId: api_artists_accepted_ids_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/artists/applications/:
+    get:
+      operationId: api_artists_applications_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_applications_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_applications_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/applications/{id}:
+    get:
+      operationId: api_artists_applications_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_applications_create_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_applications_partial_update_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/artist-connections/{artist_id}:
+    get:
+      operationId: api_artists_artist_connections_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/connection-requests:
+    get:
+      operationId: api_artists_connection_requests_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_connection_requests_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_connection_requests_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_artists_connection_requests_destroy
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/connection-requests/{id}:
+    get:
+      operationId: api_artists_connection_requests_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_connection_requests_create_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_connection_requests_partial_update_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_artists_connection_requests_destroy_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/connection-requests/received:
+    get:
+      operationId: api_artists_connection_requests_received_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/connection-requests/sent:
+    get:
+      operationId: api_artists_connection_requests_sent_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/connections:
+    get:
+      operationId: api_artists_connections_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/connections/{artist_id}/disconnect:
+    delete:
+      operationId: api_artists_connections_disconnect_destroy
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/follow:
+    post:
+      operationId: api_artists_follow_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/genres/:
+    get:
+      operationId: api_artists_genres_retrieve
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/artists/genres/{id}:
+    get:
+      operationId: api_artists_genres_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/artists/genres/{id}/add:
+    post:
+      operationId: api_artists_genres_add_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/genres/{id}/delete:
+    delete:
+      operationId: api_artists_genres_delete_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/get-recommended-artists:
+    get:
+      operationId: api_artists_get_recommended_artists_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/portfolio-item:
+    post:
+      operationId: api_artists_portfolio_item_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: api_artists_portfolio_item_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_artists_portfolio_item_destroy
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/portfolio-item-media:
+    post:
+      operationId: api_artists_portfolio_item_media_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_artists_portfolio_item_media_destroy
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/portfolio-item-media/{id}:
+    post:
+      operationId: api_artists_portfolio_item_media_create_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_artists_portfolio_item_media_destroy_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/portfolio-item-sample:
+    post:
+      operationId: api_artists_portfolio_item_sample_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/portfolio-item/{id}:
+    post:
+      operationId: api_artists_portfolio_item_create_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: api_artists_portfolio_item_update_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_artists_portfolio_item_destroy_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/portfolio-item/{item_id}/report:
+    post:
+      operationId: api_artists_portfolio_item_report_create
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/portfolio/{artist_id}:
+    get:
+      operationId: api_artists_portfolio_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/artists/rates:
+    get:
+      operationId: api_artists_rates_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_rates_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_rates_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_artists_rates_destroy
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/rates/{id}:
+    get:
+      operationId: api_artists_rates_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_rates_create_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_rates_partial_update_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_artists_rates_destroy_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/artists/slug/{slug}:
+    get:
+      operationId: api_artists_slug_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_artists_slug_create
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_artists_slug_partial_update
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/artists/unfollow:
+    post:
+      operationId: api_artists_unfollow_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/authorize-business-boost:
+    post:
+      operationId: api_authorize_business_boost_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/bookings/:
+    get:
+      operationId: api_bookings_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_bookings_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/bookings/{id}:
+    get:
+      operationId: api_bookings_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/bookings/{id}/cancel:
+    patch:
+      operationId: api_bookings_cancel_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/bookings/{id}/confirm:
+    patch:
+      operationId: api_bookings_confirm_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/bookings/{id}/reject:
+    patch:
+      operationId: api_bookings_reject_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/bookings/pending-payments:
+    get:
+      operationId: api_bookings_pending_payments_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/bookings/upcoming-events:
+    get:
+      operationId: api_bookings_upcoming_events_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/change-name:
+    patch:
+      operationId: api_change_name_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/change-password:
+    post:
+      operationId: api_change_password_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/chat/{code}:
+    get:
+      operationId: api_chat_retrieve
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/chat/admin-chat/:
+    get:
+      operationId: api_chat_admin_chat_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_chat_admin_chat_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/chat/blocked-conversations:
+    get:
+      operationId: api_chat_blocked_conversations_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_chat_blocked_conversations_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/chat/blocked-conversations/{conversation_code}/{user_id}:
+    get:
+      operationId: api_chat_blocked_conversations_retrieve_2
+      parameters:
+      - in: path
+        name: conversation_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_chat_blocked_conversations_create_2
+      parameters:
+      - in: path
+        name: conversation_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: user_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/chat/conversations:
+    get:
+      operationId: api_chat_conversations_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/chat/conversations/{code}:
+    get:
+      operationId: api_chat_conversations_retrieve_2
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_chat_conversations_destroy
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/chat/conversations/{code}/read:
+    post:
+      operationId: api_chat_conversations_read_create
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/chat/slug/{slug}:
+    get:
+      operationId: api_chat_slug_retrieve
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/chat/unblock-conversation:
+    post:
+      operationId: api_chat_unblock_conversation_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/chat/unread-messages-count:
+    get:
+      operationId: api_chat_unread_messages_count_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/deactivate/:
+    post:
+      operationId: api_deactivate_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/disputes/:
+    get:
+      operationId: api_disputes_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_disputes_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/disputes/{booking_id}:
+    get:
+      operationId: api_disputes_retrieve_2
+      parameters:
+      - in: path
+        name: booking_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_disputes_create_2
+      parameters:
+      - in: path
+        name: booking_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/disputes/{dispute_id}/cancel:
+    post:
+      operationId: api_disputes_cancel_create
+      parameters:
+      - in: path
+        name: dispute_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/disputes/evidences:
+    post:
+      operationId: api_disputes_evidences_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/initiate-business-boost:
+    post:
+      operationId: api_initiate_business_boost_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/is-artist/:
+    get:
+      operationId: api_is_artist_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/jwt/create/:
+    post:
+      operationId: api_jwt_create_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/jwt/refresh/:
+    post:
+      operationId: api_jwt_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/jwt/verify/:
+    post:
+      operationId: api_jwt_verify_create
+      description: |-
+        Takes a token and indicates if it is valid.  This view provides no
+        information about a token's fitness for a particular use.
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenVerify'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenVerify'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenVerify'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenVerify'
+          description: ''
+  /api/logout/:
+    post:
+      operationId: api_logout_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/notifications/:
+    get:
+      operationId: api_notifications_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_notifications_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_notifications_destroy
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/notifications/{id}:
+    get:
+      operationId: api_notifications_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_notifications_partial_update_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_notifications_destroy_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/notifications/{notif_id}/delete:
+    get:
+      operationId: api_notifications_delete_retrieve
+      parameters:
+      - in: path
+        name: notif_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_notifications_delete_partial_update
+      parameters:
+      - in: path
+        name: notif_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_notifications_delete_destroy
+      parameters:
+      - in: path
+        name: notif_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/notifications/{notif_id}/read:
+    get:
+      operationId: api_notifications_read_retrieve
+      parameters:
+      - in: path
+        name: notif_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_notifications_read_partial_update
+      parameters:
+      - in: path
+        name: notif_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_notifications_read_destroy
+      parameters:
+      - in: path
+        name: notif_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/notifications/clear-all-old-notifications:
+    post:
+      operationId: api_notifications_clear_all_old_notifications_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/notifications/mark-all-as-read:
+    post:
+      operationId: api_notifications_mark_all_as_read_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/o/{provider}/:
+    get:
+      operationId: api_o_retrieve
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+          pattern: ^\S+$
+        required: true
+      tags:
+      - api
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderAuth'
+          description: ''
+    post:
+      operationId: api_o_create
+      parameters:
+      - in: path
+        name: provider
+        schema:
+          type: string
+          pattern: ^\S+$
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderAuth'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProviderAuth'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProviderAuth'
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProviderAuth'
+          description: ''
+  /api/payments/create-invoice:
+    post:
+      operationId: api_payments_create_invoice_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/profile/:
+    get:
+      operationId: api_profile_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: api_profile_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_profile_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/profile/{id}:
+    get:
+      operationId: api_profile_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: api_profile_update_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_profile_partial_update_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/profile/change-image:
+    get:
+      operationId: api_profile_change_image_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: api_profile_change_image_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_profile_change_image_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/reviews/:
+    post:
+      operationId: api_reviews_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/reviews/artist-reviews/{artist_id}:
+    get:
+      operationId: api_reviews_artist_reviews_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/reviews/feedbacks/{artist_id}:
+    get:
+      operationId: api_reviews_feedbacks_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/role-pick:
+    get:
+      operationId: api_role_pick_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_role_pick_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/schedule/artist-schedule/{artist_id}:
+    get:
+      operationId: api_schedule_artist_schedule_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/schedule/artist-time-slot/{artist_id}/{date}:
+    get:
+      operationId: api_schedule_artist_time_slot_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: date
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/schedule/artist-unavailable-dates:
+    get:
+      operationId: api_schedule_artist_unavailable_dates_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_schedule_artist_unavailable_dates_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_schedule_artist_unavailable_dates_destroy
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/schedule/artist-unavailable-dates/{artist_id}:
+    get:
+      operationId: api_schedule_artist_unavailable_dates_retrieve_2
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_schedule_artist_unavailable_dates_create_2
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_schedule_artist_unavailable_dates_destroy_2
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/schedule/artist-unavailable-dates/delete/{id}:
+    get:
+      operationId: api_schedule_artist_unavailable_dates_delete_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_schedule_artist_unavailable_dates_delete_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_schedule_artist_unavailable_dates_delete_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/schedule/artist-weekdays/{artist_id}:
+    get:
+      operationId: api_schedule_artist_weekdays_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/schedule/availabilities:
+    get:
+      operationId: api_schedule_availabilities_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_schedule_availabilities_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_schedule_availabilities_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_schedule_availabilities_destroy
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/schedule/availabilities/{availability_id}:
+    get:
+      operationId: api_schedule_availabilities_retrieve_2
+      parameters:
+      - in: path
+        name: availability_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: api_schedule_availabilities_create_2
+      parameters:
+      - in: path
+        name: availability_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_schedule_availabilities_partial_update_2
+      parameters:
+      - in: path
+        name: availability_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_schedule_availabilities_destroy_2
+      parameters:
+      - in: path
+        name: availability_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/schedule/combined-availability/{artist_id}:
+    get:
+      operationId: api_schedule_combined_availability_retrieve
+      parameters:
+      - in: path
+        name: artist_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/schedule/recurring-patterns:
+    post:
+      operationId: api_schedule_recurring_patterns_create
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_schedule_recurring_patterns_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_schedule_recurring_patterns_destroy
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/schedule/recurring-patterns/{recurring_id}:
+    post:
+      operationId: api_schedule_recurring_patterns_create_2
+      parameters:
+      - in: path
+        name: recurring_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_schedule_recurring_patterns_partial_update_2
+      parameters:
+      - in: path
+        name: recurring_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    delete:
+      operationId: api_schedule_recurring_patterns_destroy_2
+      parameters:
+      - in: path
+        name: recurring_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/transactions/:
+    get:
+      operationId: api_transactions_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/transactions/{id}:
+    get:
+      operationId: api_transactions_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/users/:
+    get:
+      operationId: api_users_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserList'
+          description: ''
+    post:
+      operationId: api_users_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreatePasswordRetype'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserCreatePasswordRetype'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserCreatePasswordRetype'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserCreatePasswordRetype'
+          description: ''
+  /api/users/{id}:
+    get:
+      operationId: api_users_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_users_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+  /api/users/{id}/:
+    get:
+      operationId: api_users_retrieve_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user account.
+        required: true
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    put:
+      operationId: api_users_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user account.
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/User'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/User'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: api_users_partial_update_2
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user account.
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUser'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUser'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUser'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    delete:
+      operationId: api_users_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this user account.
+        required: true
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/users/activation/:
+    post:
+      operationId: api_users_activation_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Activation'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Activation'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Activation'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activation'
+          description: ''
+  /api/users/me/:
+    get:
+      operationId: api_users_me_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    put:
+      operationId: api_users_me_update
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/User'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/User'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/User'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: api_users_me_partial_update
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUser'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUser'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUser'
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    delete:
+      operationId: api_users_me_destroy
+      tags:
+      - api
+      responses:
+        '204':
+          description: No response body
+  /api/users/resend_activation/:
+    post:
+      operationId: api_users_resend_activation_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEmailReset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendEmailReset'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendEmailReset'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendEmailReset'
+          description: ''
+  /api/users/reset_email/:
+    post:
+      operationId: api_users_reset_email_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEmailReset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendEmailReset'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendEmailReset'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendEmailReset'
+          description: ''
+  /api/users/reset_email_confirm/:
+    post:
+      operationId: api_users_reset_email_confirm_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UsernameResetConfirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UsernameResetConfirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UsernameResetConfirm'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsernameResetConfirm'
+          description: ''
+  /api/users/reset_password/:
+    post:
+      operationId: api_users_reset_password_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendEmailReset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SendEmailReset'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SendEmailReset'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SendEmailReset'
+          description: ''
+  /api/users/reset_password_confirm/:
+    post:
+      operationId: api_users_reset_password_confirm_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRetype'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRetype'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRetype'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetConfirmRetype'
+          description: ''
+  /api/users/set_email/:
+    post:
+      operationId: api_users_set_email_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetUsername'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SetUsername'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SetUsername'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetUsername'
+          description: ''
+  /api/users/set_password/:
+    post:
+      operationId: api_users_set_password_create
+      tags:
+      - api
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetPassword'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SetPassword'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SetPassword'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetPassword'
+          description: ''
   /api/v2/artists/:
     get:
       operationId: artists_list
@@ -978,6 +3260,306 @@ paths:
           description: ''
         '409':
           description: No response body
+  /api/v2/messaging/conversations/:
+    get:
+      operationId: messaging_conversations_list
+      tags:
+      - messaging
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConversationSerializerV2'
+          description: ''
+    post:
+      operationId: messaging_conversations_create
+      tags:
+      - messaging
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConversationCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConversationCreate'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationSerializerV2'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationSerializerV2'
+          description: ''
+  /api/v2/messaging/conversations/{code}/:
+    get:
+      operationId: messaging_conversations_retrieve
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationSerializerV2'
+          description: ''
+    delete:
+      operationId: messaging_conversations_destroy
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/messaging/conversations/{code}/block/:
+    post:
+      operationId: messaging_conversations_block_create
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: messaging_conversations_block_destroy
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/messaging/conversations/{code}/messages/:
+    get:
+      operationId: messaging_conversations_messages_list
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MessageSerializerV2'
+          description: ''
+    post:
+      operationId: messaging_conversations_messages_create
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MessageCreate'
+        required: true
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageSerializerV2'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageSerializerV2'
+          description: ''
+  /api/v2/messaging/conversations/{code}/read/:
+    post:
+      operationId: messaging_conversations_read_create
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messaging
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MarkReadResponse'
+          description: ''
+  /api/v2/messaging/ws-ticket/:
+    post:
+      operationId: messaging_ws_ticket_create
+      tags:
+      - messaging
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebSocketTicketResponse'
+          description: ''
+  /api/v2/notifications/:
+    get:
+      operationId: notifications_list
+      tags:
+      - notifications
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationSerializerV2'
+          description: ''
+  /api/v2/notifications/{public_id}/:
+    get:
+      operationId: notifications_retrieve
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notifications
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSerializerV2'
+          description: ''
+    patch:
+      operationId: notifications_partial_update
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notifications
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationSerializerV2'
+          description: ''
+    delete:
+      operationId: notifications_destroy
+      parameters:
+      - in: path
+        name: public_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notifications
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v2/notifications/read-all/:
+    post:
+      operationId: notifications_read_all_create
+      tags:
+      - notifications
+      security:
+      - sessionJwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationReadAllResponse'
+          description: ''
   /api/v2/payments/:
     get:
       operationId: payments_list
@@ -1826,6 +4408,21 @@ paths:
               schema:
                 $ref: '#/components/schemas/PrivateProfile'
           description: ''
+  /api/whoami/:
+    get:
+      operationId: api_whoami_retrieve
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: api_whoami_partial_update
+      tags:
+      - api
+      responses:
+        '200':
+          description: No response body
 components:
   schemas:
     Account:
@@ -1920,6 +4517,16 @@ components:
       required:
       - action
       - reason
+    Activation:
+      type: object
+      properties:
+        uid:
+          type: string
+        token:
+          type: string
+      required:
+      - token
+      - uid
     ApplicationApplicant:
       type: object
       properties:
@@ -2779,6 +5386,17 @@ components:
         * `bar_owner` - Bar Owner
         * `regular` - Regular
         * `event_organizer` - Event Organizer
+    ChatParty:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+      required:
+      - display_name
+      - public_id
     ClientTypeEnum:
       enum:
       - web
@@ -2901,6 +5519,69 @@ components:
         * `open` - Open
         * `actioned` - Actioned
         * `dismissed` - Dismissed
+    ConversationCreate:
+      type: object
+      properties:
+        participant_id:
+          type: string
+          format: uuid
+      required:
+      - participant_id
+    ConversationSerializerV2:
+      type: object
+      properties:
+        code:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ConversationSerializerV2KindEnum'
+          readOnly: true
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatParty'
+          readOnly: true
+        latest_message:
+          allOf:
+          - $ref: '#/components/schemas/MessageSerializerV2'
+          nullable: true
+          readOnly: true
+        unread_count:
+          type: integer
+          readOnly: true
+        blocked:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_message_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - blocked
+      - code
+      - created_at
+      - kind
+      - last_message_at
+      - latest_message
+      - participants
+      - unread_count
+    ConversationSerializerV2KindEnum:
+      enum:
+      - direct
+      - support
+      - ai
+      type: string
+      description: |-
+        * `direct` - Direct
+        * `support` - Support
+        * `ai` - AI assistant
     CredentialResponse:
       type: object
       properties:
@@ -3415,9 +6096,196 @@ components:
         refresh_token:
           type: string
           writeOnly: true
+    MarkReadResponse:
+      type: object
+      properties:
+        marked_read:
+          type: integer
+      required:
+      - marked_read
+    MessageCreate:
+      type: object
+      properties:
+        content:
+          type: string
+          maxLength: 4000
+        idempotency_key:
+          type: string
+          maxLength: 64
+      required:
+      - content
+      - idempotency_key
+    MessageSerializerV2:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/MessageSerializerV2KindEnum'
+          readOnly: true
+        author:
+          allOf:
+          - $ref: '#/components/schemas/ChatParty'
+          readOnly: true
+        content:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - author
+      - content
+      - created_at
+      - kind
+      - public_id
+      - read_at
+    MessageSerializerV2KindEnum:
+      enum:
+      - user
+      - system
+      - assistant
+      type: string
+      description: |-
+        * `user` - User
+        * `system` - System
+        * `assistant` - AI assistant
+    NotificationReadAllResponse:
+      type: object
+      properties:
+        marked_read:
+          type: integer
+      required:
+      - marked_read
+    NotificationSerializerV2:
+      type: object
+      properties:
+        public_id:
+          type: string
+          format: uuid
+          readOnly: true
+        notification_type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationTypeEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        booking_id:
+          type: string
+          format: uuid
+          readOnly: true
+        message_id:
+          type: string
+          format: uuid
+          readOnly: true
+        payload:
+          readOnly: true
+        is_read:
+          type: boolean
+          readOnly: true
+        read_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - booking_id
+      - created_at
+      - description
+      - is_read
+      - message_id
+      - notification_type
+      - payload
+      - public_id
+      - read_at
+      - title
+    NotificationTypeEnum:
+      enum:
+      - booking_rejected
+      - booking_completed
+      - booking_confirmation
+      - new_booking
+      - booking_cancelled
+      - downpayment_paid
+      - dibursement_received
+      - refund_received
+      - message
+      - new_follower
+      - connection_request_accepted
+      - connection_request_rejected
+      - connection_request_sent
+      - payment_reminder
+      - event_reminder
+      - application_accepted
+      - reputation
+      - admin
+      - warning
+      - reports
+      type: string
+      description: |-
+        * `booking_rejected` - Booking Rejected
+        * `booking_completed` - Booking Completed
+        * `booking_confirmation` - Booking Confirmation
+        * `new_booking` - New Booking
+        * `booking_cancelled` - Booking Cancelled
+        * `downpayment_paid` - Down Payment Paid
+        * `dibursement_received` - Dibursement Received
+        * `refund_received` - Refund Received
+        * `message` - Message
+        * `new_follower` - New Follower
+        * `connection_request_accepted` - Connection Request Accepted
+        * `connection_request_rejected` - Connection Request Rejected
+        * `connection_request_sent` - Connection Request Sent
+        * `payment_reminder` - Payment Reminder
+        * `event_reminder` - Event Reminder
+        * `application_accepted` - Application Accepted
+        * `reputation` - Reputation
+        * `admin` - Admin
+        * `warning` - Warning
+        * `reports` - Reports
     NullEnum:
       enum:
       - null
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
     PasswordChange:
       type: object
       properties:
@@ -3454,6 +6322,22 @@ components:
       required:
       - new_password
       - new_password_retype
+      - token
+      - uid
+    PasswordResetConfirmRetype:
+      type: object
+      properties:
+        uid:
+          type: string
+        token:
+          type: string
+        new_password:
+          type: string
+        re_new_password:
+          type: string
+      required:
+      - new_password
+      - re_new_password
       - token
       - uid
     PatchedAccountUpdate:
@@ -3725,6 +6609,23 @@ components:
         updated_at:
           type: string
           format: date-time
+          readOnly: true
+    PatchedUser:
+      type: object
+      properties:
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
           readOnly: true
     PatchedWeeklyAvailability:
       type: object
@@ -4137,6 +7038,22 @@ components:
       required:
       - is_complete
       - updated_at
+    ProviderAuth:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+        user:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - refresh
+      - user
     PublicAccount:
       type: object
       properties:
@@ -4567,6 +7484,37 @@ components:
       required:
       - public_id
       - updated_at
+    SendEmailReset:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    SetPassword:
+      type: object
+      properties:
+        new_password:
+          type: string
+        current_password:
+          type: string
+      required:
+      - current_password
+      - new_password
+    SetUsername:
+      type: object
+      properties:
+        current_password:
+          type: string
+        new_email:
+          type: string
+          format: email
+          title: Email
+          maxLength: 255
+      required:
+      - current_password
+      - new_email
     SourceEnum:
       enum:
       - booking_completion
@@ -4591,6 +7539,45 @@ components:
       required:
       - token
       - uid
+    TokenObtainPair:
+      type: object
+      properties:
+        email:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - email
+      - password
+      - refresh
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenVerify:
+      type: object
+      properties:
+        token:
+          type: string
+          writeOnly: true
+      required:
+      - token
     TransactionTypeEnum:
       enum:
       - downpayment
@@ -4635,6 +7622,65 @@ components:
       - created_at
       - date
       - public_id
+    User:
+      type: object
+      properties:
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+      required:
+      - email
+      - first_name
+      - id
+    UserCreatePasswordRetype:
+      type: object
+      properties:
+        first_name:
+          type: string
+          maxLength: 255
+        last_name:
+          type: string
+          nullable: true
+          maxLength: 255
+        email:
+          type: string
+          format: email
+          maxLength: 255
+        id:
+          type: integer
+          readOnly: true
+        password:
+          type: string
+          writeOnly: true
+        re_password:
+          type: string
+      required:
+      - email
+      - first_name
+      - id
+      - password
+      - re_password
+    UsernameResetConfirm:
+      type: object
+      properties:
+        new_email:
+          type: string
+          format: email
+          title: Email
+          maxLength: 255
+      required:
+      - new_email
     VisibilityEnum:
       enum:
       - public
@@ -4643,6 +7689,16 @@ components:
       description: |-
         * `public` - Public
         * `private` - Private
+    WebSocketTicketResponse:
+      type: object
+      properties:
+        ticket:
+          type: string
+        expires_in:
+          type: integer
+      required:
+      - expires_in
+      - ticket
     WeeklyAvailability:
       type: object
       properties:
