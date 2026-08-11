@@ -76,12 +76,13 @@
         <div class="container-fluid">
             <a class="navbar-brand fs-3" href="#">Echoease Admin</a>
             <div>
-            <a  href="{% url 'chat_list' %}" style="background-color: transparent;" class="btn">
+            {% if can_support %}<a href="{% url 'chat_list' %}" style="background-color: transparent;" class="btn">
                 <i style="color:#fff;" class="fas fa-comments"></i> <!-- Chat icon -->
-            </a>
-            <a  href="{% url 'admin_users' %}" style="background-color: transparent;" class="btn">
+            </a>{% endif %}
+            {% if can_manage_admins %}<a href="{% url 'admin_users' %}" style="background-color: transparent;" class="btn">
                 <i style="color:#fff;" class="fas fa-users"></i> <!-- Chat icon -->
-            </a>
+            </a>{% endif %}
+            {% if can_audit %}<a href="{% url 'backoffice_audit' %}" style="color:#fff" class="btn">Audit trail</a>{% endif %}
 
         </div>
         </div>
@@ -91,6 +92,7 @@
     <div class="container mt-4">
         <h1 class="mb-4" style="font-weight: 600; text-align: center; color: #343a40;">Dashboard</h1>
         <div class="row">
+            {% if can_moderate %}
             <!-- Artist Users Card -->
             <div class="col-md-3">
                 <div class="card text-white bg-primary mb-3" onclick="showTable('artist-users-table')" style="cursor: pointer;">
@@ -100,7 +102,9 @@
                     </div>
                 </div>
             </div>
+            {% endif %}
 
+            {% if can_moderate %}
             <!-- Client Users Card -->
             <div class="col-md-3">
                 <div class="card text-white bg-success mb-3" onclick="showTable('client-users-table')" style="cursor: pointer;">
@@ -132,6 +136,7 @@
                     </div>
                 </a>
             </div>
+            {% if can_moderate %}
             <!-- Reported Contents Card -->
             <div class="col-md-3">
                 <a href="{% url 'reported_portfolio_items' %}" style="text-decoration: none;">
@@ -143,7 +148,10 @@
                     </div>
                 </a>
             </div>
-            <!-- Reported Contents Card -->
+            {% endif %}
+            {% endif %}
+            {% if can_view_finance %}
+            <!-- Revenue Card -->
             <div class="col-md-3">
                 <a href="{% url 'revenue-details' %}" style="text-decoration: none;">
                     <div class="card text-white bg-primary mb-3" style="cursor: pointer;">
@@ -154,8 +162,10 @@
                     </div>
                 </a>
             </div>
+            {% endif %}
         </div>
 
+        {% if can_moderate %}
         <!-- Artist Users Table -->
         <div id="artist-users-table" class="user-table mt-3">
             <h5>Artist Users</h5>
@@ -163,14 +173,14 @@
                 <thead class="table-dark">
                     <tr>
                         <th>Name</th>
-                        <th>Email</th>
+                        <th>Public ID</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for user in artist_users %}
-                    <tr onclick="window.location='{% url 'user_detail' user.id %}'" style="cursor: pointer;">
+                    <tr onclick="window.location='{% url 'user_detail' user.public_id %}'" style="cursor: pointer;">
                         <td>{{ user.first_name }}</td>
-                        <td>{{ user.email }}</td>
+                        <td>{{ user.public_id }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -184,14 +194,14 @@
                 <thead class="table-dark">
                     <tr>
                         <th>Name</th>
-                        <th>Email</th>
+                        <th>Public ID</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for user in client_users %}
-                    <tr onclick="window.location='{% url 'user_detail' user.id %}'" style="cursor: pointer;">
+                    <tr onclick="window.location='{% url 'user_detail' user.public_id %}'" style="cursor: pointer;">
                         <td>{{ user.first_name }}</td>
-                        <td>{{ user.email }}</td>
+                        <td>{{ user.public_id }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -205,19 +215,20 @@
                 <thead class="table-dark">
                     <tr>
                         <th>Name</th>
-                        <th>Email</th>
+                        <th>Public ID</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for user in total_users %}
-                    <tr onclick="window.location='{% url 'user_detail' user.id %}'" style="cursor: pointer;">
+                    <tr onclick="window.location='{% url 'user_detail' user.public_id %}'" style="cursor: pointer;">
                         <td>{{ user.first_name }}</td>
-                        <td>{{ user.email }}</td>
+                        <td>{{ user.public_id }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+        {% endif %}
     </div>
 
     <!-- Footer -->

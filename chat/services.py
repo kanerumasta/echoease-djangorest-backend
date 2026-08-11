@@ -119,8 +119,12 @@ def send_message(*, conversation, author, content, idempotency_key):
         raise MessagingError("Message content cannot be blank.")
     if len(cleaned) > 4000:
         raise MessagingError("Message content cannot exceed 4000 characters.")
-    if not idempotency_key:
-        raise MessagingError("An idempotency key is required.")
+    if (
+        not idempotency_key
+        or len(idempotency_key) > 64
+        or any(character.isspace() for character in idempotency_key)
+    ):
+        raise MessagingError("A valid idempotency key is required.")
     scoped_key = f"{author.pk}:{idempotency_key}"
     existing = Message.objects.filter(idempotency_key=scoped_key).first()
     if existing:

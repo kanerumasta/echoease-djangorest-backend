@@ -53,6 +53,7 @@ def log_booking(sender, instance, created, **kwargs):
         try:
             TransactionLogs.objects.create(
                 transaction_type=transaction_type,
+                booking=instance,
                 message=f"Booking {instance.booking_reference} created"
             )
         except Exception:
@@ -61,7 +62,8 @@ def log_booking(sender, instance, created, **kwargs):
         try:
             TransactionLogs.objects.create(
                 transaction_type=transaction_type,
-                message=f"Booking {instance.pk} status updated to {instance.status}"
+                booking=instance,
+                message=f"Booking {instance.booking_reference} status updated to {instance.status}"
             )
         except Exception:
             logger.exception("Booking state audit log failed")

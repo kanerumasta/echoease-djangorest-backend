@@ -101,7 +101,7 @@
                 <p><strong>Artist:</strong> {{ item.portfolio.artist.user.first_name }} {{ item.portfolio.artist.user.last_name }}</p>
                 <p><strong>Description:</strong> {{ item.description|default:"No description provided" }}</p>
                 <p><strong>Group:</strong> {{ item.get_group_display }}</p>
-                <a href="{% url 'reported_portfolio_item_detail' item.id %}" class="btn btn-primary btn-sm">View Details</a>
+                <a href="{% url 'reported_portfolio_item_detail' item.public_id %}" class="btn btn-primary btn-sm">View Details</a>
             </div>
             {% endfor %}
         </div>

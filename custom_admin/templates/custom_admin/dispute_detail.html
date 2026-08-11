@@ -111,16 +111,16 @@
         <!-- Dispute Card -->
         <div class="card">
             <div class="card-header">
-                <strong>Dispute ID:</strong> {{ dispute.id }}
+                <strong>Dispute ID:</strong> {{ dispute.public_id }}
             </div>
             <div class="card-body">
                 <p><strong>Booking:</strong> {{ dispute.booking }}</p>
 
                 {% if downpayment %}
                 <p><strong>Downpayment Paid:</strong> PHP {{ downpayment.amount }}</p>
-                <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#refundModal" data-payment-id="{{ downpayment.id }}">
+                {% if can_refund %}<button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#refundModal" data-payment-id="{{ downpayment.public_id }}">
                     Refund
-                </button>
+                </button>{% endif %}
                 {% else %}
                 <p class="text-muted">No downpayment available for refund.</p>
                 {% endif %}
@@ -148,7 +148,7 @@
                     <strong>Media Type:</strong> {{ evidence.media_type }} <br>
                     <strong>Description:</strong> {{ evidence.description|default:"No description provided." }} <br>
                     {% if evidence.file %}
-                    <a href="{{ evidence.file.url }}" target="_blank" class="btn btn-primary btn-sm mt-2">View File</a>
+                    <a href="{% url 'admin_evidence_download' dispute.public_id evidence.public_id %}" class="btn btn-primary btn-sm mt-2">Download File</a>
                     {% else %}
                     <span class="text-muted">No file attached.</span>
                     {% endif %}
@@ -184,7 +184,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form method="POST" action="{% url 'resolve_dispute' dispute.id %}">
+                    <form method="POST" action="{% url 'resolve_dispute' dispute.public_id %}">
                         {% csrf_token %}
                         <div class="mb-3">
                             <label for="resolution" class="form-label">Resolution Details</label>
@@ -198,7 +198,7 @@
     </div>
 
     <!-- Refund Modal -->
-    <div class="modal fade" id="refundModal" tabindex="-1" aria-labelledby="refundModalLabel" aria-hidden="true">
+    {% if can_refund %}<div class="modal fade" id="refundModal" tabindex="-1" aria-labelledby="refundModalLabel" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
@@ -206,7 +206,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form method="POST" action="{% url 'refund_payment' dispute.id %}">
+                    <form method="POST" action="{% url 'refund_payment' dispute.public_id %}">
                         {% csrf_token %}
                         <div class="mb-3">
                             <label for="refundAmount" class="form-label">Refund Amount (PHP)</label>
@@ -216,13 +216,13 @@
                             <label for="refundReason" class="form-label">Reason</label>
                             <textarea class="form-control" id="refundReason" name="reason" rows="3" required></textarea>
                         </div>
-                        <input type="hidden" name="payment_id" value="{{ downpayment.id }}">
+                        <input type="hidden" name="payment_id" value="{{ downpayment.public_id }}">
                         <button type="submit" class="btn btn-primary">Submit Refund</button>
                     </form>
                 </div>
             </div>
         </div>
-    </div>
+    </div>{% endif %}
 
     <!-- Decrease Reputation Modal -->
     <div class="modal fade" id="decreaseReputationModal" tabindex="-1" aria-labelledby="decreaseReputationModalLabel" aria-hidden="true">
@@ -233,7 +233,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <form method="POST" action="{% url 'decrease_reputation' dispute.id %}">
+                    <form method="POST" action="{% url 'decrease_reputation' dispute.public_id %}">
                         {% csrf_token %}
                         <div class="mb-3">
                             <label for="points" class="form-label">Points to Decrease</label>

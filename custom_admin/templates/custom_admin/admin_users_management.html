@@ -79,8 +79,11 @@
                             <td>{{ user.first_name }} {{ user.last_name }}</td>
                             <td>{{ user.email }}</td>
                             <td>
-                                <a href="{% url 'edit_admin' user.id %}" class="btn btn-warning btn-sm">Edit</a>
-                                <a href="{% url 'delete_admin' user.id %}" class="btn btn-danger btn-sm">Delete</a>
+                                <a href="{% url 'edit_admin' user.public_id %}" class="btn btn-warning btn-sm">Edit</a>
+                                <form action="{% url 'delete_admin' user.public_id %}" method="POST" style="display:inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger btn-sm">Deactivate</button>
+                                </form>
                             </td>
                         </tr>
                         {% endfor %}

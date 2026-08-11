@@ -50,7 +50,7 @@
                 {% for media in portfolio_item.medias.all %}
                 <li class="list-group-item p-3">
                     <strong>Type:</strong> {{ media.get_media_type_display }} <br>
-                    <a href="{{ media.file.url }}" target="_blank" class="btn btn-primary btn-sm mt-2">View Media</a>
+                    <a href="{% url 'admin_portfolio_media_download' portfolio_item.public_id media.public_id %}" class="btn btn-primary btn-sm mt-2">Download Media</a>
                 </li>
                 {% endfor %}
             </ul>
@@ -62,7 +62,7 @@
         <!-- Action Buttons -->
         <div class="mt-4">
             <button class="btn btn-danger me-2" data-bs-toggle="modal" data-bs-target="#deleteModal">Delete</button>
-            <form action="{% url 'ignore_portfolio_item' portfolio_item.id %}" method="POST" style="display: inline;">
+            <form action="{% url 'ignore_portfolio_item' portfolio_item.public_id %}" method="POST" style="display: inline;">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-secondary">Ignore</button>
             </form>
@@ -82,7 +82,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <form action="{% url 'delete_portfolio_item' portfolio_item.id %}" method="POST" style="display: inline;">
+                    <form action="{% url 'delete_portfolio_item' portfolio_item.public_id %}" method="POST" style="display: inline;">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-danger">Delete</button>
                     </form>

@@ -76,15 +76,7 @@
                 <!-- Profile Info Card -->
                 <div class="card p-4">
                     <h5 class="card-title">Profile Information</h5>
-                    {% if user.profile.profile_image %}
-                        <p><strong>Profile Image:</strong> <img src="{{ user.profile.profile_image.url }}" class="img-thumbnail" width="100" alt="Profile Image"></p>
-                    {% endif %}
-                    <p><strong>Date of Birth:</strong> {{ user.profile.dob }}</p>
-                    <p><strong>Gender:</strong> {{ user.profile.gender }}</p>
-                    <p><strong>Phone:</strong> {{ user.profile.phone }}</p>
-                    <p><strong>Address:</strong> {{ user.profile.street }}, {{ user.profile.brgy }}, {{ user.profile.municipality }}, {{ user.profile.province }}</p>
-                    <p><strong>Nationality:</strong> {{ user.profile.nationality }}</p>
-                    <p><strong>Language:</strong> {{ user.profile.language }}</p>
+                    <p class="text-muted">Contact, location, identity, and demographic fields are hidden from routine moderation.</p>
                 </div>
             </div>
 
@@ -94,9 +86,6 @@
                     <div class="card p-4">
                         <h5 class="card-title">Business Information</h5>
                         <p><strong>Business Name:</strong> {{ user.business_name }}</p>
-                        {% if user.business_image%}
-                        <p><strong>Business Image:</strong> <img src="{{ user.business_image.url }}" class="img-thumbnail" width="100" alt="Business Image"></p>
-                        {% endif %}
                         <p><strong>Production Page:</strong> {{ user.production_page }}</p>
                     </div>
                 {% endif %}
@@ -132,7 +121,7 @@
                 Are you sure you want to unsuspend this user?
             </div>
             <div class="modal-footer">
-                <form id="unsuspendForm" method="POST" action="{% url 'unsuspend_user' user.id %}">
+                <form id="unsuspendForm" method="POST" action="{% url 'unsuspend_user' user.public_id %}">
                     {% csrf_token %}
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" name="unsuspend_user" class="btn btn-success">Unsuspend</button>
@@ -155,7 +144,7 @@
                 Are you sure you want to suspend this user?
             </div>
             <div class="modal-footer">
-                <form id="suspendForm" method="POST" action="{% url 'user_detail' user.id %}">
+                <form id="suspendForm" method="POST" action="{% url 'suspend_user' user.public_id %}">
                     {% csrf_token %}
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" name="suspend_user" class="btn btn-danger" id="suspendConfirmBtn">Suspend</button>
@@ -173,7 +162,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <form id="warningForm" method="POST" action="{% url 'warn_user' user.id %}">
+                <form id="warningForm" method="POST" action="{% url 'warn_user' user.public_id %}">
                     {% csrf_token %}
                     <div class="mb-3">
                         <label for="warningMessage" class="form-label">Warning Message</label>
@@ -191,14 +180,14 @@
 
     </div>
 
-    <script>
+    <script type="application/json" id="legacy-user-actions-disabled">
         // Suspend User Logic
         document.getElementById('suspendConfirmBtn').addEventListener('click', function() {
             // Get the user ID from the URL or other sources
-            const userId = user.id ;
+            const userId = "disabled";
 
             // Send an AJAX request to suspend the user
-            fetch(`/myadmin/users/${userId}/suspend/`, {
+            fetch(`{% url 'suspend_user' user.public_id %}`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -223,10 +212,10 @@
 
          // Unsuspend User Logic
     document.getElementById('unsuspendConfirmBtn').addEventListener('click', function() {
-        const userId = user.id
+        const userId = "disabled"
 
         // Send an AJAX request to unsuspend the user
-        fetch(`/myadmin/users/${userId}/unsuspend/`, {
+        fetch(`{% url 'unsuspend_user' user.public_id %}`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -251,7 +240,7 @@
     // Warning User Logic
 document.getElementById('sendWarningBtn').addEventListener('click', function() {
     // Get the user ID from the URL or other sources
-    const userId = user.id ;  // Use Django template to insert user ID
+    const userId = "disabled";
 
     const warningMessage = document.getElementById('warningMessage').value;
 
@@ -261,7 +250,7 @@ document.getElementById('sendWarningBtn').addEventListener('click', function() {
     }
 
     // Send an AJAX request to issue a warning
-    fetch(`/myadmin/users/${userId}/warn/`, {
+    fetch(`{% url 'warn_user' user.public_id %}`, {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

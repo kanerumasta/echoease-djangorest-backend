@@ -1,4 +1,6 @@
 
+import logging
+
 from django.conf import settings
 import requests
 from users.models import BusinessBoost
@@ -23,6 +25,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from logs.models import UserLogs
 from .throttles import AuthRateThrottle
+
+
+logger = logging.getLogger(__name__)
 
 
 def set_auth_cookie(response, name, value, max_age):
@@ -94,7 +99,7 @@ class CustomTokenObtainPairView(TokenObtainPairView):
     # timestamp = models.DateTimeField(auto_now_add=True)
     # message = models.TextField(null=True, blank=True)
 
-        ip = request.META['REMOTE_ADDR']
+        ip = request.META.get('REMOTE_ADDR')
 
 
         #log user
@@ -105,8 +110,8 @@ class CustomTokenObtainPairView(TokenObtainPairView):
                 ip_address = ip,
                 message = "User Logged in"
             )
-        except Exception as e:
-            print(e)
+        except Exception:
+            logger.exception("Legacy login audit event could not be recorded")
 
 
 
@@ -163,7 +168,7 @@ class LogoutView(APIView):
         # Log the user activity
         user = request.user  # Assuming the user is authenticated and part of the request
         ip_address = request.META.get('REMOTE_ADDR')  # Capture the user's IP address
-        log_message = f"User {user.first_name} {user.last_name} logged out"
+        log_message = "User logged out"
 
         # Create a new log entry
 

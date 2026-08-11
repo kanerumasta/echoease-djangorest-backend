@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Back-office audit trail</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 2rem; color: #1f2937; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border-bottom: 1px solid #ddd; padding: .65rem; text-align: left; }
+        th { background: #f3f4f6; }
+        code { overflow-wrap: anywhere; }
+    </style>
+</head>
+<body>
+    <p><a href="{% url 'admin-dashboard' %}">Back to dashboard</a></p>
+    <h1>Back-office audit trail</h1>
+    <table>
+        <thead><tr><th>Time</th><th>Action</th><th>Outcome</th><th>Actor</th><th>Target</th><th>Request</th></tr></thead>
+        <tbody>
+        {% for event in audit_events %}
+            <tr>
+                <td>{{ event.created_at|date:"Y-m-d H:i:s" }}</td>
+                <td>{{ event.action }}</td>
+                <td>{{ event.outcome }}</td>
+                <td><code>{{ event.actor_public_id|default:"system" }}</code></td>
+                <td>{{ event.target_type }} <code>{{ event.target_public_id }}</code></td>
+                <td><code>{{ event.request_id }}</code></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="6">No audit events.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</body>
+</html>

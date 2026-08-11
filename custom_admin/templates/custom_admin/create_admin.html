@@ -85,30 +85,36 @@
         <h1 class="mb-4 text-center" style="font-weight: 600; color: #343a40;">Create New Admin</h1>
         <form method="POST">
             {% csrf_token %}
+            {{ form.non_field_errors }}
 
             <div class="mb-3">
                 <label for="id_first_name" class="form-label">First Name</label>
                 {{ form.first_name }}
+                {{ form.first_name.errors }}
             </div>
 
             <div class="mb-3">
                 <label for="id_last_name" class="form-label">Last Name</label>
                 {{ form.last_name }}
+                {{ form.last_name.errors }}
             </div>
 
             <div class="mb-3">
                 <label for="id_email" class="form-label">Email</label>
                 {{ form.email }}
+                {{ form.email.errors }}
             </div>
 
             <div class="mb-3">
                 <label for="id_password" class="form-label">Password</label>
                 {{ form.password1 }}
+                {{ form.password1.errors }}
             </div>
 
             <div class="mb-3">
                 <label for="id_confirm_password" class="form-label">Confirm Password</label>
                 {{ form.password2 }}
+                {{ form.password2.errors }}
             </div>
 
             <button type="submit" class="btn btn-primary">Create Admin</button>

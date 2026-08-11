@@ -94,6 +94,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'custom_admin.middleware.BackofficeSecurityMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
@@ -355,6 +356,27 @@ DEFAULT_FROM_EMAIL = getenv('DEFAULT_FROM_EMAIL')
 # }
 
 REDIS_URL = getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')
+CACHES = {
+    'default': {
+        'BACKEND': (
+            'django.core.cache.backends.redis.RedisCache'
+            if IS_PRODUCTION
+            else 'django.core.cache.backends.locmem.LocMemCache'
+        ),
+        **({'LOCATION': REDIS_URL} if IS_PRODUCTION else {}),
+        'KEY_PREFIX': 'echoease',
+    }
+}
+BACKOFFICE_LOGIN_MAX_ATTEMPTS = int(getenv('BACKOFFICE_LOGIN_MAX_ATTEMPTS', '5'))
+BACKOFFICE_LOGIN_WINDOW_SECONDS = int(
+    getenv('BACKOFFICE_LOGIN_WINDOW_SECONDS', '300')
+)
+BACKOFFICE_TRUST_X_FORWARDED_FOR = env_bool(
+    'BACKOFFICE_TRUST_X_FORWARDED_FOR',
+    False,
+)
+if BACKOFFICE_LOGIN_MAX_ATTEMPTS < 1 or BACKOFFICE_LOGIN_WINDOW_SECONDS < 1:
+    raise RuntimeError('Back-office login throttle settings must be positive integers')
 CHANNEL_LAYERS = {
     'default': {
         'BACKEND': (
