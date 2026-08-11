@@ -1,4 +1,3 @@
-import os
 import uuid
 
 from django.conf import settings
@@ -8,11 +7,10 @@ from django.db.models import Q
 
 from artists.models import Artist, PortfolioItem
 from booking.models import Booking
-
-
-def dispute_evidence_upload_to(instance, filename):
-    extension = os.path.splitext(filename)[1].lower()[:10]
-    return f"dispute_evidences/{instance.dispute.public_id}/{uuid.uuid4().hex}{extension}"
+from media_security.models import MediaScanStatus
+from media_security.paths import dispute_evidence_upload_to
+from media_security.storage import private_storage
+from media_security.validators import validate_evidence
 
 
 class Dispute(models.Model):
@@ -181,7 +179,9 @@ class DisputeEvidence(models.Model):
         on_delete=models.PROTECT,
         related_name="dispute_evidence",
     )
-    file = models.FileField(upload_to=dispute_evidence_upload_to, max_length=500)
+    file = models.FileField(upload_to=dispute_evidence_upload_to, storage=private_storage, validators=[validate_evidence], max_length=500)
+    scan_status = models.CharField(max_length=12, choices=MediaScanStatus.choices, default=MediaScanStatus.PENDING, db_index=True)
+    scanned_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

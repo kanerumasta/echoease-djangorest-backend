@@ -5,6 +5,13 @@ from cryptography.fernet import Fernet
 from django.conf import settings
 import uuid
 
+from media_security.paths import (
+    business_image_upload_to,
+    identity_document_upload_to,
+    profile_image_upload_to,
+)
+from media_security.storage import private_storage
+from media_security.validators import validate_identity_image, validate_public_image
 from .validators import date_not_future
 
 class UserAccountManager(BaseUserManager):
@@ -78,23 +85,23 @@ class UserAccount(AbstractBaseUser, PermissionsMixin):
     category = models.CharField(max_length=50, choices=Category.choices, default=Category.REGULAR)
     is_roled = models.BooleanField(default=False)
     business_name = models.CharField(max_length=255, null=True, blank=True)
-    business_image = models.ImageField(upload_to='images/',null=True, blank=True)
+    business_image = models.ImageField(upload_to=business_image_upload_to, validators=[validate_public_image], max_length=500, null=True, blank=True)
     production_page = models.CharField(max_length=255, null=True, blank=True)
 
-    doc_image1 = models.ImageField(upload_to="images/", null=True, blank=True)
-    doc_image2 = models.ImageField(upload_to="images/", null=True, blank=True)
-    doc_image3 = models.ImageField(upload_to="images/", null=True, blank=True)
-    doc_image4 = models.ImageField(upload_to="images/", null=True, blank=True)
-    doc_image5 = models.ImageField(upload_to="images/", null=True, blank=True)
+    doc_image1 = models.ImageField(upload_to=identity_document_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
+    doc_image2 = models.ImageField(upload_to=identity_document_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
+    doc_image3 = models.ImageField(upload_to=identity_document_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
+    doc_image4 = models.ImageField(upload_to=identity_document_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
+    doc_image5 = models.ImageField(upload_to=identity_document_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
 
     warnings = models.PositiveIntegerField(default = 0)
 
     #for bar owners
-    business_permit = models.ImageField(upload_to="images/",null=True, blank=True)
+    business_permit = models.ImageField(upload_to=identity_document_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
 
     #for individual // all
-    government_id = models.ImageField(upload_to="images/", null=True, blank=True)
-    government_id_back = models.ImageField(upload_to="images/", null=True, blank=True)
+    government_id = models.ImageField(upload_to=identity_document_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
+    government_id_back = models.ImageField(upload_to=identity_document_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
     government_id_type = models.CharField(max_length=255, null=True, blank=True)
 
     reputation_score = models.IntegerField(default = 100)
@@ -168,7 +175,7 @@ class Profile(models.Model):
         PUBLIC = 'public', 'Public'
         PRIVATE = 'private', 'Private'
 
-    profile_image = models.ImageField(upload_to="images/profiles/", null=True, blank=True)
+    profile_image = models.ImageField(upload_to=profile_image_upload_to, validators=[validate_public_image], max_length=500, null=True, blank=True)
     dob = models.DateField(blank=True, null=True, validators=[date_not_future])
     gender = models.CharField(max_length=20, null=True, blank=True)
     # Contacts

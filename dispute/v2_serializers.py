@@ -4,6 +4,10 @@ from django.urls import reverse
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from media_security.services import validate_and_scan
+from media_security.models import MediaScanStatus
+from media_security.validators import inspect_image, inspect_pdf
+
 from review.models import Review
 
 from .models import (
@@ -42,8 +46,10 @@ class EvidenceSerializer(serializers.ModelSerializer):
         )
         read_only_fields = fields
 
-    @extend_schema_field(serializers.URLField)
+    @extend_schema_field(serializers.URLField(allow_null=True))
     def get_download_url(self, obj):
+        if obj.scan_status != MediaScanStatus.CLEAN:
+            return None
         request = self.context.get("request")
         path = reverse("trust_v2:evidence-download", args=(obj.dispute.public_id, obj.public_id))
         return request.build_absolute_uri(path) if request else path
@@ -94,26 +100,8 @@ class EvidenceUploadSerializer(serializers.Serializer):
     def validate(self, attrs):
         uploaded = attrs["file"]
         media_type = attrs["media_type"]
-        content_type = getattr(uploaded, "content_type", "").lower()
-        header = uploaded.read(16)
-        uploaded.seek(0)
-        signatures = {
-            "image/jpeg": header.startswith(b"\xff\xd8\xff"),
-            "image/png": header.startswith(b"\x89PNG\r\n\x1a\n"),
-            "image/webp": header.startswith(b"RIFF") and header[8:12] == b"WEBP",
-            "application/pdf": header.startswith(b"%PDF-"),
-        }
-        allowed = (
-            {"image/jpeg", "image/png", "image/webp"}
-            if media_type == DisputeEvidence.MediaType.IMAGE
-            else {"application/pdf"}
-        )
-        if content_type not in allowed or not signatures.get(content_type, False):
-            raise serializers.ValidationError(
-                {"file": "The file does not match an allowed JPEG, PNG, WebP, or PDF type."}
-            )
-        if uploaded.size > 10 * 1024 * 1024:
-            raise serializers.ValidationError({"file": "Evidence must be 10 MB or smaller."})
+        inspector = inspect_image if media_type == DisputeEvidence.MediaType.IMAGE else inspect_pdf
+        validate_and_scan(uploaded, inspector)
         return attrs
 
 

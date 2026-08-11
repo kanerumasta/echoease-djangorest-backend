@@ -6,6 +6,20 @@ from cryptography.fernet import Fernet
 from django.conf import settings
 import uuid
 
+from media_security.models import MediaScanStatus
+from media_security.paths import (
+    application_media_upload_to,
+    artist_award_upload_to,
+    portfolio_media_upload_to,
+)
+from media_security.storage import private_storage
+from media_security.validators import (
+    validate_identity_image,
+    validate_portfolio_media,
+    validate_public_image,
+    validate_video,
+)
+
 
 
 User = get_user_model()
@@ -35,9 +49,9 @@ class ArtistApplication(models.Model):
     public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     bio = models.TextField(null=True, blank=True)
     stage_name = models.CharField(max_length=255, null=True, blank=True)
-    sample_video1 = models.FileField(upload_to="videos/", null=True, blank=True)
-    sample_video2 = models.FileField(upload_to="videos/", null=True, blank=True)
-    sample_video3 = models.FileField(upload_to="videos/", null=True, blank=True)
+    sample_video1 = models.FileField(upload_to=application_media_upload_to, storage=private_storage, validators=[validate_video], max_length=500, null=True, blank=True)
+    sample_video2 = models.FileField(upload_to=application_media_upload_to, storage=private_storage, validators=[validate_video], max_length=500, null=True, blank=True)
+    sample_video3 = models.FileField(upload_to=application_media_upload_to, storage=private_storage, validators=[validate_video], max_length=500, null=True, blank=True)
     genres = models.ManyToManyField(Genre, blank=True)
     fb_link = models.CharField(max_length=255, null=True, blank=True)
     instagram = models.CharField(max_length=255, null=True, blank=True)
@@ -74,13 +88,15 @@ class ArtistApplication(models.Model):
     spotify =models.CharField(max_length=255, null=True, blank=True)
     youtube = models.CharField(max_length=255, null=True, blank=True)
 
-    award_image1 = models.ImageField(upload_to="images/awards", null=True, blank=True)
-    award_image2 = models.ImageField(upload_to="images/awards", null=True, blank=True)
-    award_image3 = models.ImageField(upload_to="images/awards", null=True, blank=True)
+    award_image1 = models.ImageField(upload_to=application_media_upload_to, storage=private_storage, validators=[validate_public_image], max_length=500, null=True, blank=True)
+    award_image2 = models.ImageField(upload_to=application_media_upload_to, storage=private_storage, validators=[validate_public_image], max_length=500, null=True, blank=True)
+    award_image3 = models.ImageField(upload_to=application_media_upload_to, storage=private_storage, validators=[validate_public_image], max_length=500, null=True, blank=True)
 
     id_type = models.ForeignKey(IDType, on_delete=models.SET_NULL, null=True, blank=True)
-    front_id = models.ImageField(upload_to="images/", null=True, blank=True)
-    back_id = models.ImageField(upload_to="images/", null=True, blank=True)
+    front_id = models.ImageField(upload_to=application_media_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
+    back_id = models.ImageField(upload_to=application_media_upload_to, storage=private_storage, validators=[validate_identity_image], max_length=500, null=True, blank=True)
+    media_scan_status = models.CharField(max_length=12, choices=MediaScanStatus.choices, default=MediaScanStatus.PENDING, db_index=True)
+    media_scanned_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         if self.user:
@@ -140,9 +156,9 @@ class Artist(models.Model):
     youtube = models.CharField(max_length=255, null=True, blank=True)
     idol = models.CharField(max_length=255, null=True, blank=True)
     years_experience = models.IntegerField(null=True, blank=True)
-    award_image1 = models.ImageField(upload_to="images/awards", null=True, blank=True)
-    award_image2 = models.ImageField(upload_to="images/awards", null=True, blank=True)
-    award_image3 = models.ImageField(upload_to="images/awards", null=True, blank=True)
+    award_image1 = models.ImageField(upload_to=artist_award_upload_to, validators=[validate_public_image], max_length=500, null=True, blank=True)
+    award_image2 = models.ImageField(upload_to=artist_award_upload_to, validators=[validate_public_image], max_length=500, null=True, blank=True)
+    award_image3 = models.ImageField(upload_to=artist_award_upload_to, validators=[validate_public_image], max_length=500, null=True, blank=True)
 
     connections= models.ManyToManyField('self', symmetrical=True, blank=True)
 
@@ -248,7 +264,9 @@ class PortfolioItemMedia(models.Model):
 
     portfolio_item = models.ForeignKey(PortfolioItem, on_delete=models.CASCADE, related_name="medias")
     media_type = models.CharField(max_length=50, choices=MEDIA_TYPES)
-    file = models.FileField(upload_to="portfolio_item_medias/", null=False, blank=False)
+    file = models.FileField(upload_to=portfolio_media_upload_to, storage=private_storage, validators=[validate_portfolio_media], max_length=500, null=False, blank=False)
+    scan_status = models.CharField(max_length=12, choices=MediaScanStatus.choices, default=MediaScanStatus.PENDING, db_index=True)
+    scanned_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):

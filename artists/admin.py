@@ -24,6 +24,12 @@ from notification.models import Notification
 class ArtistApplicationAdmin(admin.ModelAdmin):
     list_display = ('id','user', 'status','created','updated')
     list_filter = ('status',)
+    exclude = (
+        'sample_video1', 'sample_video2', 'sample_video3',
+        'award_image1', 'award_image2', 'award_image3',
+        'front_id', 'back_id',
+    )
+    readonly_fields = ('media_scan_status', 'media_scanned_at')
     # actions = ['approve_applications', 'reject_applications']
 
     # def approve_applications(self, request, queryset):
@@ -145,6 +151,19 @@ class GeneralAdmin(admin.ModelAdmin):
     list_display_links = ('id','__str__')
 
 
+class PortfolioMediaMetadataAdmin(admin.ModelAdmin):
+    list_display = ('public_id', 'portfolio_item', 'media_type', 'scan_status', 'created_at')
+    readonly_fields = ('public_id', 'portfolio_item', 'media_type', 'scan_status', 'scanned_at', 'created_at')
+    exclude = ('file',)
+    actions = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 class ArtistPayoutAccountAdmin(admin.ModelAdmin):
     list_display = (
         'user',
@@ -180,4 +199,4 @@ admin.site.register(PortfolioItem)
 admin.site.register(IDType,GeneralAdmin)
 admin.site.register(Rate, GeneralAdmin)
 admin.site.register(ConnectionRequest, GeneralAdmin)
-admin.site.register(PortfolioItemMedia, GeneralAdmin)
+admin.site.register(PortfolioItemMedia, PortfolioMediaMetadataAdmin)

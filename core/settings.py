@@ -1,6 +1,7 @@
 
 from pathlib import Path
 from os import getenv, path
+import json
 import dotenv
 from django.core.management.utils import get_random_secret_key
 from datetime import timedelta
@@ -31,6 +32,16 @@ def env_bool(name, default=False):
 
 def env_list(name, default=''):
     return [value.strip() for value in getenv(name, default).split(',') if value.strip()]
+
+
+def env_json_object(name, default='{}'):
+    try:
+        value = json.loads(getenv(name, default))
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f'{name} must contain valid JSON') from exc
+    if not isinstance(value, dict):
+        raise RuntimeError(f'{name} must contain a JSON object')
+    return value
 
 
 SECRET_KEY = getenv('DJANGO_SECRET_KEY', get_random_secret_key())
@@ -81,6 +92,7 @@ INSTALLED_APPS = [
     'review',
     'logs',
     'custom_admin',
+    'media_security.apps.MediaSecurityConfig',
     #  'background_task',
 
 
@@ -89,6 +101,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'media_security.middleware.MediaRequestSizeMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -150,8 +163,86 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 
-MEDIA_URL = f'media/'
+MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
+PRIVATE_MEDIA_ROOT = Path(getenv('PRIVATE_MEDIA_ROOT', 'private_media'))
+if not PRIVATE_MEDIA_ROOT.is_absolute():
+    PRIVATE_MEDIA_ROOT = BASE_DIR / PRIVATE_MEDIA_ROOT
+PUBLIC_MEDIA_STORAGE_BACKEND = getenv(
+    'PUBLIC_MEDIA_STORAGE_BACKEND',
+    'django.core.files.storage.FileSystemStorage',
+)
+PRIVATE_MEDIA_STORAGE_BACKEND = getenv(
+    'PRIVATE_MEDIA_STORAGE_BACKEND',
+    'media_security.storage.PrivateFileSystemStorage',
+)
+PUBLIC_MEDIA_STORAGE_OPTIONS = env_json_object('PUBLIC_MEDIA_STORAGE_OPTIONS')
+PRIVATE_MEDIA_STORAGE_OPTIONS = env_json_object('PRIVATE_MEDIA_STORAGE_OPTIONS')
+
+if PUBLIC_MEDIA_STORAGE_BACKEND == 'django.core.files.storage.FileSystemStorage':
+    PUBLIC_MEDIA_STORAGE_OPTIONS = {
+        'location': MEDIA_ROOT,
+        'base_url': MEDIA_URL,
+        **PUBLIC_MEDIA_STORAGE_OPTIONS,
+    }
+
+STORAGES = {
+    'default': {
+        'BACKEND': PUBLIC_MEDIA_STORAGE_BACKEND,
+        **({'OPTIONS': PUBLIC_MEDIA_STORAGE_OPTIONS} if PUBLIC_MEDIA_STORAGE_OPTIONS else {}),
+    },
+    'private': {
+        'BACKEND': PRIVATE_MEDIA_STORAGE_BACKEND,
+        **({'OPTIONS': PRIVATE_MEDIA_STORAGE_OPTIONS} if PRIVATE_MEDIA_STORAGE_OPTIONS else {}),
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
+
+MEDIA_MAX_IMAGE_BYTES = int(getenv('MEDIA_MAX_IMAGE_BYTES', str(10 * 1024 * 1024)))
+MEDIA_MAX_IDENTITY_IMAGE_BYTES = int(
+    getenv('MEDIA_MAX_IDENTITY_IMAGE_BYTES', str(10 * 1024 * 1024))
+)
+MEDIA_MAX_DOCUMENT_BYTES = int(
+    getenv('MEDIA_MAX_DOCUMENT_BYTES', str(10 * 1024 * 1024))
+)
+MEDIA_MAX_EVIDENCE_BYTES = int(
+    getenv('MEDIA_MAX_EVIDENCE_BYTES', str(10 * 1024 * 1024))
+)
+MEDIA_MAX_VIDEO_BYTES = int(getenv('MEDIA_MAX_VIDEO_BYTES', str(100 * 1024 * 1024)))
+MEDIA_MAX_IMAGE_PIXELS = int(getenv('MEDIA_MAX_IMAGE_PIXELS', '40000000'))
+MEDIA_MAX_REQUEST_BYTES = int(
+    getenv('MEDIA_MAX_REQUEST_BYTES', str(MEDIA_MAX_VIDEO_BYTES + 1024 * 1024))
+)
+MEDIA_MALWARE_SCANNER = getenv(
+    'MEDIA_MALWARE_SCANNER',
+    'media_security.scanners.allow_validated_upload',
+)
+
+if any(
+    value < 1
+    for value in (
+        MEDIA_MAX_IMAGE_BYTES,
+        MEDIA_MAX_IDENTITY_IMAGE_BYTES,
+        MEDIA_MAX_DOCUMENT_BYTES,
+        MEDIA_MAX_EVIDENCE_BYTES,
+        MEDIA_MAX_VIDEO_BYTES,
+        MEDIA_MAX_IMAGE_PIXELS,
+        MEDIA_MAX_REQUEST_BYTES,
+    )
+):
+    raise RuntimeError('Media upload limits must be positive integers')
+if MEDIA_MAX_REQUEST_BYTES <= MEDIA_MAX_VIDEO_BYTES:
+    raise RuntimeError('MEDIA_MAX_REQUEST_BYTES must be larger than MEDIA_MAX_VIDEO_BYTES')
+if IS_PRODUCTION and MEDIA_MALWARE_SCANNER == 'media_security.scanners.allow_validated_upload':
+    raise RuntimeError('MEDIA_MALWARE_SCANNER must use a real malware scanner in production')
+if (
+    IS_PRODUCTION
+    and PUBLIC_MEDIA_STORAGE_BACKEND == PRIVATE_MEDIA_STORAGE_BACKEND
+    and PUBLIC_MEDIA_STORAGE_OPTIONS == PRIVATE_MEDIA_STORAGE_OPTIONS
+):
+    raise RuntimeError('Public and private media storage must use separate configurations')
 
 STATICFILES_DIRS = [
     BASE_DIR / "static",  # Add this if your static folder is at the project level

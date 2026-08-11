@@ -110,22 +110,14 @@ def add_evidence(*, dispute, uploaded_by, media_type, file, description=""):
         Dispute.Status.ESCALATED,
     }:
         raise TrustDomainError("Evidence cannot be added to a closed dispute.")
-    content_type = getattr(file, "content_type", "").lower()
-    safe_extension = {
-        "image/jpeg": ".jpg",
-        "image/png": ".png",
-        "image/webp": ".webp",
-        "application/pdf": ".pdf",
-    }.get(content_type)
-    if safe_extension is None:
-        raise TrustDomainError("Unsupported evidence type.")
-    file.name = f"evidence{safe_extension}"
     return DisputeEvidence.objects.create(
         dispute=dispute,
         uploaded_by=uploaded_by,
         media_type=media_type,
         file=file,
         description=(description or "").strip()[:1000],
+        scan_status="clean",
+        scanned_at=timezone.now(),
     )
 
 

@@ -2,6 +2,21 @@ from rest_framework.serializers import ModelSerializer, SerializerMethodField, D
 from .models import Profile, UserAccount
 from datetime import datetime
 from artists.models import ArtistApplication
+from media_security.services import validate_and_scan
+from media_security.validators import inspect_image
+
+
+ACCOUNT_IMAGE_FIELDS = (
+    'business_image', 'business_permit', 'doc_image1', 'doc_image2', 'doc_image3',
+    'doc_image4', 'doc_image5', 'government_id', 'government_id_back',
+)
+
+
+def _scan_images(attrs, field_names):
+    for field_name in field_names:
+        if attrs.get(field_name):
+            validate_and_scan(attrs[field_name], inspect_image)
+    return attrs
 
 
 def _request_user(serializer):
@@ -25,6 +40,9 @@ class ProfileSerializer(ModelSerializer):
     class Meta:
         model = Profile
         fields = '__all__'
+
+    def validate(self, attrs):
+        return _scan_images(attrs, ('profile_image',))
 
     def to_representation(self, instance):
         representation =  super().to_representation(instance)
@@ -77,6 +95,13 @@ class UserAccountSerializer (ModelSerializer):
             'has_echoee_application',
             'reputation_score',
         ]
+        extra_kwargs = {
+            field: {'write_only': True}
+            for field in (
+                'business_permit', 'doc_image1', 'doc_image2', 'doc_image3',
+                'doc_image4', 'doc_image5', 'government_id',
+            )
+        }
 
     def get_has_echoee_application(self, obj):
         request = self.context.get('request', None)
@@ -86,6 +111,9 @@ class UserAccountSerializer (ModelSerializer):
         user = request.user
         has_echoee_application = ArtistApplication.objects.filter(user=user).exists()
         return has_echoee_application
+
+    def validate(self, attrs):
+        return _scan_images(attrs, ACCOUNT_IMAGE_FIELDS)
 
     def to_representation(self, instance):
         representation =  super().to_representation(instance)
@@ -119,6 +147,16 @@ class UserProfileSerializer(ModelSerializer):
                    'business_permit','doc_image1','doc_image2','doc_image3','doc_image4', 'doc_image5','government_id',
                    'government_id_type','production_page','business_name','business_image','reputation_score'
                    ]
+        extra_kwargs = {
+            field: {'write_only': True}
+            for field in (
+                'business_permit', 'doc_image1', 'doc_image2', 'doc_image3',
+                'doc_image4', 'doc_image5', 'government_id',
+            )
+        }
+
+    def validate(self, attrs):
+        return _scan_images(attrs, ACCOUNT_IMAGE_FIELDS)
 
     def to_representation(self, instance):
         representation =  super().to_representation(instance)

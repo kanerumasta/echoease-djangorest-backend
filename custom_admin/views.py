@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.db.models import Sum
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -28,6 +28,9 @@ from .forms import AdminUserCreationForm, AdminUserUpdateForm
 from .models import BackofficeAuditEvent
 from .permissions import BackofficeCapability, has_backoffice_capability
 from .services import deactivate_backoffice_admin, record_backoffice_event
+from media_security.delivery import secure_file_response
+from media_security.models import MediaScanStatus
+from media_security.services import safe_download_name
 
 
 def _target_user(actor, public_id):
@@ -137,12 +140,12 @@ def dispute_evidence_download(request, dispute_id, evidence_id):
         public_id=evidence_id,
         dispute__public_id=dispute_id,
         dispute__is_canonical=True,
+        scan_status=MediaScanStatus.CLEAN,
     )
     _audit(request, "dispute.evidence_downloaded", "succeeded", evidence)
-    return FileResponse(
-        evidence.file.open("rb"),
-        as_attachment=True,
-        filename=f"evidence-{evidence.public_id}",
+    return secure_file_response(
+        evidence.file,
+        filename=safe_download_name(f"evidence-{evidence.public_id}", evidence.file),
     )
 
 
@@ -327,12 +330,12 @@ def portfolio_media_download(request, item_id, media_id):
         public_id=media_id,
         portfolio_item__public_id=item_id,
         portfolio_item__reported=True,
+        scan_status=MediaScanStatus.CLEAN,
     )
     _audit(request, "content.media_downloaded", "succeeded", media)
-    return FileResponse(
-        media.file.open("rb"),
-        as_attachment=True,
-        filename=f"portfolio-media-{media.public_id}",
+    return secure_file_response(
+        media.file,
+        filename=safe_download_name(f"portfolio-media-{media.public_id}", media.file),
     )
 
 

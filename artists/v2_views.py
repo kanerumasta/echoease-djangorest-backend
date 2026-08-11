@@ -10,6 +10,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from identity.authentication import SessionJWTAuthentication
+from media_security.delivery import secure_file_response
+from media_security.models import MediaScanStatus
+from media_security.services import safe_download_name
 
 from .models import (
     Artist,
@@ -430,6 +433,62 @@ class PortfolioMediaUploadView(AuthenticatedArtistAPIView):
         return Response(
             PortfolioMediaPublicSerializer(media, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
+        )
+
+
+class PortfolioMediaDownloadView(APIView):
+    authentication_classes = [SessionJWTAuthentication]
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={(200, "application/octet-stream"): bytes, 404: None})
+    def get(self, request, public_id):
+        media = get_object_or_404(
+            PortfolioItemMedia.objects.select_related(
+                "portfolio_item__portfolio__artist__user"
+            ),
+            public_id=public_id,
+            scan_status=MediaScanStatus.CLEAN,
+        )
+        artist = media.portfolio_item.portfolio.artist
+        is_owner = bool(
+            request.user.is_authenticated and artist.user_id == request.user.pk
+        )
+        is_public = (
+            media.portfolio_item.moderation_status != PortfolioItem.ModerationStatus.REMOVED
+            and public_artists().filter(pk=artist.pk).exists()
+        )
+        if not is_owner and not is_public:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        return secure_file_response(
+            media.file,
+            filename=safe_download_name(f"portfolio-{media.public_id}", media.file),
+            inline=True,
+        )
+
+
+class ApplicationMediaDownloadView(AuthenticatedArtistAPIView):
+    allowed_fields = {
+        "sample_video1", "sample_video2", "sample_video3",
+        "award_image1", "award_image2", "award_image3", "front_id", "back_id",
+    }
+
+    @extend_schema(responses={(200, "application/octet-stream"): bytes, 404: None})
+    def get(self, request, public_id, field_name):
+        if field_name not in self.allowed_fields:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        application = get_object_or_404(
+            ArtistApplication,
+            public_id=public_id,
+            media_scan_status=MediaScanStatus.CLEAN,
+        )
+        if application.user_id != request.user.pk and not request.user.is_moderator:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        field_file = getattr(application, field_name)
+        return secure_file_response(
+            field_file,
+            filename=safe_download_name(
+                f"application-{application.public_id}-{field_name}", field_file
+            ),
         )
 
 

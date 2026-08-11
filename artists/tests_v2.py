@@ -1,8 +1,11 @@
 from datetime import date
+from io import BytesIO
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework.test import APITestCase
+from PIL import Image
 
 from users.models import UserAccount
 
@@ -16,6 +19,12 @@ from .models import (
 )
 
 
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "private": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    }
+)
 class ArtistV2WorkflowTest(APITestCase):
     def setUp(self):
         self.password = "StrongPassword!123"
@@ -57,6 +66,11 @@ class ArtistV2WorkflowTest(APITestCase):
             "genres": [self.genre.pk],
             "years_experience": 3,
         }
+
+    def image_upload(self, name="image.png", content_type="image/png"):
+        output = BytesIO()
+        Image.new("RGB", (2, 2), "white").save(output, format="PNG")
+        return SimpleUploadedFile(name, output.getvalue(), content_type=content_type)
 
     def submit_application(self):
         self.complete_profile(self.applicant)
@@ -227,6 +241,70 @@ class ArtistV2WorkflowTest(APITestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
+    def test_portfolio_media_uses_controlled_delivery_and_moderation_state(self):
+        artist = self.approve_application()
+        item = PortfolioItem.objects.create(portfolio=artist.portfolio, title="Public demo")
+        self.client.force_authenticate(self.applicant)
+        uploaded = self.client.post(
+            reverse("artists_v2:portfolio-media-upload"),
+            {"item_id": item.public_id, "media_type": "image", "file": self.image_upload("original-name.png")},
+            format="multipart",
+        )
+        self.assertEqual(uploaded.status_code, 201, uploaded.data)
+        media = item.medias.get()
+        self.assertEqual(media.scan_status, "clean")
+        self.assertTrue(media.file.name.startswith(f"portfolio/{item.public_id}/"))
+        self.assertNotIn("original-name", media.file.name)
+        self.assertTrue(uploaded.data["file"].startswith("/api/v2/"))
+
+        self.client.force_authenticate(self.other)
+        public_download = self.client.get(uploaded.data["file"])
+        self.assertEqual(public_download.status_code, 200)
+        self.assertEqual(public_download["Cache-Control"], "private, no-store")
+
+        item.moderation_status = PortfolioItem.ModerationStatus.REMOVED
+        item.save(update_fields=("moderation_status",))
+        self.assertEqual(self.client.get(uploaded.data["file"]).status_code, 404)
+
+
+    def test_deleting_portfolio_media_removes_its_blob_after_commit(self):
+        artist = self.approve_application()
+        item = PortfolioItem.objects.create(portfolio=artist.portfolio, title="Disposable")
+        self.client.force_authenticate(self.applicant)
+        uploaded = self.client.post(
+            reverse("artists_v2:portfolio-media-upload"),
+            {"item_id": item.public_id, "media_type": "image", "file": self.image_upload()},
+            format="multipart",
+        )
+        media = item.medias.get()
+        stored_name = media.file.name
+        storage = media.file.storage
+        with self.captureOnCommitCallbacks(execute=True):
+            deleted = self.client.delete(
+                reverse("artists_v2:portfolio-media-delete", args=(media.public_id,))
+            )
+        self.assertEqual(uploaded.status_code, 201, uploaded.data)
+        self.assertEqual(deleted.status_code, 204)
+        self.assertFalse(storage.exists(stored_name))
+
+    def test_application_identity_media_is_owner_and_moderator_only(self):
+        self.complete_profile(self.applicant)
+        self.client.force_authenticate(self.applicant)
+        payload = {**self.application_payload(), "front_id": self.image_upload("passport.png")}
+        created = self.client.post(reverse("artists_v2:application"), payload, format="multipart")
+        self.assertEqual(created.status_code, 201, created.data)
+        application = ArtistApplication.objects.get(user=self.applicant)
+        media_url = created.data["front_id"]
+        self.assertEqual(application.media_scan_status, "clean")
+        self.assertNotIn("passport", application.front_id.name)
+        self.assertTrue(media_url.startswith("/api/v2/"))
+        self.assertEqual(self.client.get(media_url).status_code, 200)
+
+        self.client.force_authenticate(self.other)
+        self.assertEqual(self.client.get(media_url).status_code, 404)
+        self.client.force_authenticate(self.moderator)
+        self.assertEqual(self.client.get(media_url).status_code, 200)
 
     def test_public_artist_response_excludes_application_identity_and_payout_data(self):
         artist = self.approve_application()

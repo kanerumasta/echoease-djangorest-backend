@@ -1,12 +1,22 @@
 from datetime import date, timedelta
+from io import BytesIO
 
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
 from django.urls import reverse
 from rest_framework.test import APIClient, APIRequestFactory, APITestCase
+from PIL import Image
 
 from .models import Profile, UserAccount
 from .serializers import UserAccountSerializer
 
 
+@override_settings(
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "private": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    }
+)
 class UserProfileV2APITest(APITestCase):
     def setUp(self):
         self.client = APIClient()
@@ -35,6 +45,11 @@ class UserProfileV2APITest(APITestCase):
 
     def authenticate_owner(self):
         self.client.force_authenticate(user=self.owner)
+
+    def image_upload(self, name="profile-original.png", content_type="image/png"):
+        output = BytesIO()
+        Image.new("RGB", (2, 2), "white").save(output, format="PNG")
+        return SimpleUploadedFile(name, output.getvalue(), content_type=content_type)
 
     def test_private_account_shape_excludes_privileged_and_document_fields(self):
         self.authenticate_owner()
@@ -151,6 +166,26 @@ class UserProfileV2APITest(APITestCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("dob", response.data)
         self.assertIn("phone", response.data)
+
+    def test_profile_image_is_decoded_scanned_and_stored_under_an_opaque_name(self):
+        self.authenticate_owner()
+        invalid = SimpleUploadedFile("fake.png", b"not-an-image", content_type="image/png")
+        spoofed = self.client.patch(
+            reverse("users_v2:my-profile"),
+            {"profile_image": invalid},
+            format="multipart",
+        )
+        self.assertEqual(spoofed.status_code, 400)
+
+        uploaded = self.client.patch(
+            reverse("users_v2:my-profile"),
+            {"profile_image": self.image_upload()},
+            format="multipart",
+        )
+        self.assertEqual(uploaded.status_code, 200, uploaded.data)
+        self.owner.profile.refresh_from_db()
+        self.assertTrue(self.owner.profile.profile_image.name.startswith("profiles/"))
+        self.assertNotIn("profile-original", self.owner.profile.profile_image.name)
 
     def test_public_profile_never_exposes_private_identity_or_contact_data(self):
         response = self.client.get(

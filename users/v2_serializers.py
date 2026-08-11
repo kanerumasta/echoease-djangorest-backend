@@ -5,6 +5,8 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
 
 from identity.services import account_status
+from media_security.services import validate_and_scan
+from media_security.validators import inspect_image
 
 from .models import Profile, UserAccount
 from .policies import account_capabilities
@@ -121,12 +123,10 @@ class PrivateProfileSerializer(serializers.ModelSerializer):
         }
 
     def validate_profile_image(self, value):
-        if value.size > MAX_PROFILE_IMAGE_BYTES:
-            raise serializers.ValidationError("Profile images must be 5 MB or smaller.")
-        content_type = getattr(value, "content_type", None)
-        if content_type and content_type not in ALLOWED_IMAGE_TYPES:
-            raise serializers.ValidationError("Use a JPEG, PNG, or WebP image.")
-        return value
+        return validate_and_scan(
+            value,
+            lambda upload: inspect_image(upload, maximum=MAX_PROFILE_IMAGE_BYTES),
+        )
 
     def validate_phone(self, value):
         if not value:

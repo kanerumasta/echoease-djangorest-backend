@@ -199,6 +199,7 @@ package-lock.json
 # Static files
 staticfiles/
 media/
+private_media/
 static/
 
 # Tailwind and other generated CSS

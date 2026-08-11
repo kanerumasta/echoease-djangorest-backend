@@ -5,13 +5,38 @@ from .models import PortfolioItemMedia ,Portfolio, PortfolioItem, Portfolio, Art
 from django.utils.dateformat import time_format
 from datetime import datetime
 from django.utils import timezone
+from django.urls import reverse
+from media_security.models import MediaScanStatus
+from media_security.services import validate_and_scan
+from media_security.validators import inspect_image, inspect_video
+
+
+class SecurePortfolioFileField(serializers.FileField):
+    def to_representation(self, value):
+        instance = value.instance
+        if instance.scan_status != MediaScanStatus.CLEAN:
+            return None
+        return reverse('artists_v2:portfolio-media-download', args=(instance.public_id,))
 
 
 class PortfolioItemMediaSerializer(serializers.ModelSerializer):
+    file = SecurePortfolioFileField()
+
     class Meta:
         model = PortfolioItemMedia
-        fields = ('id', 'public_id', 'media_type', 'file', 'created_at')
+        fields = ('id', 'public_id', 'media_type', 'file', 'scan_status', 'created_at')
         read_only_fields = ('id', 'public_id', 'created_at')
+
+    def validate(self, attrs):
+        if attrs.get('file') and attrs.get('media_type'):
+            inspector = inspect_image if attrs['media_type'] == 'image' else inspect_video
+            validate_and_scan(attrs['file'], inspector)
+        return attrs
+
+    def create(self, validated_data):
+        validated_data['scan_status'] = MediaScanStatus.CLEAN
+        validated_data['scanned_at'] = timezone.now()
+        return super().create(validated_data)
 
 class PortfolioItemSerializer(serializers.ModelSerializer):
     medias = PortfolioItemMediaSerializer(many=True, read_only=True)
@@ -75,6 +100,12 @@ class ArtistSerializer(serializers.ModelSerializer):
     def get_is_available(self, obj):
         has_sched = obj.availabilities.exists() or obj.recurring_availabilities.exists()
         return has_sched
+
+    def validate(self, attrs):
+        for field_name in ('award_image1', 'award_image2', 'award_image3'):
+            if attrs.get(field_name):
+                validate_and_scan(attrs[field_name], inspect_image)
+        return attrs
 
 
     def to_representation(self, instance):
@@ -152,6 +183,28 @@ class ArtistApplicationSerializer(serializers.ModelSerializer):
             'id_type', 'front_id', 'back_id', 'created', 'updated',
         ]
         read_only_fields = ('id', 'status', 'created', 'updated')
+        extra_kwargs = {
+            field: {'write_only': True}
+            for field in (
+                'sample_video1', 'sample_video2', 'sample_video3',
+                'award_image1', 'award_image2', 'award_image3',
+                'front_id', 'back_id',
+            )
+        }
+
+    def validate(self, attrs):
+        for field_name in ('award_image1', 'award_image2', 'award_image3', 'front_id', 'back_id'):
+            if attrs.get(field_name):
+                validate_and_scan(attrs[field_name], inspect_image)
+        for field_name in ('sample_video1', 'sample_video2', 'sample_video3'):
+            if attrs.get(field_name):
+                validate_and_scan(attrs[field_name], inspect_video)
+        return attrs
+
+    def create(self, validated_data):
+        validated_data['media_scan_status'] = MediaScanStatus.CLEAN
+        validated_data['media_scanned_at'] = timezone.now()
+        return super().create(validated_data)
 
 class IDTypeSerializer(serializers.ModelSerializer):
     class Meta:

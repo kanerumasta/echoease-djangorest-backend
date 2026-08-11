@@ -2,6 +2,7 @@ from django.urls import path
 
 from .v2_views import (
     CurrentApplicationView,
+    ApplicationMediaDownloadView,
     CurrentArtistView,
     CurrentPortfolioItemDetailView,
     CurrentPortfolioItemListView,
@@ -13,6 +14,7 @@ from .v2_views import (
     ModerationApplicationListView,
     PayoutAccountView,
     PortfolioMediaDeleteView,
+    PortfolioMediaDownloadView,
     PortfolioMediaUploadView,
     PublicArtistDetailView,
     PublicArtistListView,
@@ -27,6 +29,11 @@ urlpatterns = [
     path("", PublicArtistListView.as_view(), name="list"),
     path("genres/", GenreListView.as_view(), name="genres"),
     path("application/", CurrentApplicationView.as_view(), name="application"),
+    path(
+        "application/<uuid:public_id>/media/<str:field_name>/",
+        ApplicationMediaDownloadView.as_view(),
+        name="application-media",
+    ),
     path(
         "application/withdraw/",
         WithdrawApplicationView.as_view(),
@@ -69,6 +76,11 @@ urlpatterns = [
         "me/portfolio/media/<uuid:public_id>/",
         PortfolioMediaDeleteView.as_view(),
         name="portfolio-media-delete",
+    ),
+    path(
+        "portfolio/media/<uuid:public_id>/",
+        PortfolioMediaDownloadView.as_view(),
+        name="portfolio-media-download",
     ),
     path("<uuid:public_id>/", PublicArtistDetailView.as_view(), name="detail"),
     path(

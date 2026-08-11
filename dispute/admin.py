@@ -35,6 +35,7 @@ class DisputeAdmin(ReadOnlyTrustAdmin):
 @admin.register(DisputeEvidence)
 class DisputeEvidenceAdmin(ReadOnlyTrustAdmin):
     list_display = ("public_id", "dispute", "uploaded_by", "media_type", "created_at")
+    exclude = ("file",)
 
 
 @admin.register(ContentReport)

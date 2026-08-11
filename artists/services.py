@@ -1,8 +1,12 @@
+import os
+
+from django.core.files import File
 from django.db import transaction
 from django.utils import timezone
 
 from notification.models import Notification
 from users.models import UserAccount
+from media_security.models import MediaScanStatus
 
 from .models import (
     Artist,
@@ -14,6 +18,21 @@ from .models import (
 
 class ApplicationDecisionError(Exception):
     pass
+
+
+def _copy_field_file(source, target, field_name):
+    if not source:
+        return False
+    source.open("rb")
+    try:
+        getattr(target, field_name).save(
+            os.path.basename(source.name),
+            File(source.file),
+            save=False,
+        )
+    finally:
+        source.close()
+    return True
 
 
 @transaction.atomic
@@ -30,6 +49,8 @@ def decide_artist_application(application, *, reviewer, decision, reason=""):
         application.status = ArtistApplication.Status.REJECTED
         application.rejection_reason = reason.strip()
     elif decision == "approve":
+        if application.media_scan_status != MediaScanStatus.CLEAN:
+            raise ApplicationDecisionError("Application media has not passed security scanning.")
         artist, created = Artist.objects.get_or_create(
             user=application.user,
             defaults={
@@ -42,12 +63,16 @@ def decide_artist_application(application, *, reviewer, decision, reason=""):
                 "youtube": application.youtube,
                 "idol": application.idol,
                 "years_experience": application.years_experience,
-                "award_image1": application.award_image1,
-                "award_image2": application.award_image2,
-                "award_image3": application.award_image3,
             },
         )
         if created:
+            copied_awards = [
+                field_name
+                for field_name in ("award_image1", "award_image2", "award_image3")
+                if _copy_field_file(getattr(application, field_name), artist, field_name)
+            ]
+            if copied_awards:
+                artist.save(update_fields=copied_awards)
             artist.genres.set(application.genres.all())
             sample_files = [
                 application.sample_video1,
@@ -61,17 +86,17 @@ def decide_artist_application(application, *, reviewer, decision, reason=""):
                     description="Media supplied during artist verification.",
                     group="portfolio",
                 )
-                PortfolioItemMedia.objects.bulk_create(
-                    [
-                        PortfolioItemMedia(
-                            portfolio_item=item,
-                            media_type="video",
-                            file=sample_file,
-                        )
-                        for sample_file in sample_files
-                        if sample_file
-                    ]
-                )
+                for sample_file in sample_files:
+                    if not sample_file:
+                        continue
+                    media = PortfolioItemMedia(
+                        portfolio_item=item,
+                        media_type="video",
+                        scan_status=MediaScanStatus.CLEAN,
+                        scanned_at=application.media_scanned_at or timezone.now(),
+                    )
+                    _copy_field_file(sample_file, media, "file")
+                    media.save()
         application.user.role = UserAccount.Role.ARTIST
         application.user.save(update_fields=("role",))
         application.status = ArtistApplication.Status.APPROVED

@@ -17,7 +17,11 @@ class UserAccountAdmin(admin.ModelAdmin):
     list_filter = ('role', 'is_active', 'is_staff', 'is_suspended', 'is_deactivated')
     search_fields = ('email', 'first_name', 'last_name', 'public_id')
     readonly_fields = ('public_id', 'last_login', 'joined', 'modified')
-    exclude = ('password',)
+    exclude = (
+        'password',
+        'doc_image1', 'doc_image2', 'doc_image3', 'doc_image4', 'doc_image5',
+        'business_permit', 'government_id', 'government_id_back',
+    )
     actions = ['suspend','unsuspend']
 
     def suspend(self, request,queryset):

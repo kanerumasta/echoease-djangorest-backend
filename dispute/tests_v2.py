@@ -1,11 +1,15 @@
 from datetime import date, time, timedelta
 from decimal import Decimal
+from io import BytesIO
+from io import StringIO
 from unittest.mock import patch
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.test import override_settings
 from django.urls import reverse
 from rest_framework.test import APITestCase
+from PIL import Image
 
 from artists.models import Artist, PortfolioItem, Rate
 from booking.models import Booking
@@ -16,7 +20,10 @@ from .models import AccountModerationAction, ContentReport, Dispute, ReputationE
 
 
 @override_settings(
-    STORAGES={"default": {"BACKEND": "django.core.files.storage.InMemoryStorage"}}
+    STORAGES={
+        "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+        "private": {"BACKEND": "django.core.files.storage.InMemoryStorage"},
+    }
 )
 class TrustSafetyV2Test(APITestCase):
     password = "StrongPassword!123"
@@ -53,6 +60,11 @@ class TrustSafetyV2Test(APITestCase):
             is_verified=True,
             **extra,
         )
+
+    def image_upload(self, name="proof.png", content_type="image/png"):
+        output = BytesIO()
+        Image.new("RGB", (2, 2), "white").save(output, format="PNG")
+        return SimpleUploadedFile(name, output.getvalue(), content_type=content_type)
 
     def create_booking(self, **overrides):
         values = {
@@ -126,19 +138,49 @@ class TrustSafetyV2Test(APITestCase):
         )
         self.assertEqual(rejected.status_code, 400)
 
-        valid = SimpleUploadedFile(
-            "proof.png",
-            b"\x89PNG\r\n\x1a\nproof",
-            content_type="image/png",
-        )
+        valid = self.image_upload()
         uploaded = self.client.post(
             upload_url,
             {"media_type": "image", "file": valid},
             format="multipart",
         )
         self.assertEqual(uploaded.status_code, 201, uploaded.data)
+        evidence = self.booking.disputes.get().evidences.get()
+        self.assertEqual(evidence.scan_status, "clean")
+        self.assertTrue(evidence.file.name.startswith("disputes/"))
+        self.assertNotIn("proof", evidence.file.name)
+        own_download = self.client.get(uploaded.data["download_url"])
+        self.assertEqual(own_download.status_code, 200)
+        self.assertEqual(own_download["Cache-Control"], "private, no-store")
+        self.assertEqual(own_download["X-Content-Type-Options"], "nosniff")
         self.client.force_authenticate(self.other_user)
         self.assertEqual(self.client.get(uploaded.data["download_url"]).status_code, 404)
+
+    def test_quarantined_evidence_is_not_downloadable(self):
+        dispute_id = self.open_dispute().data["public_id"]
+        dispute = self.booking.disputes.get()
+        evidence = dispute.evidences.create(
+            uploaded_by=self.client_user,
+            media_type="image",
+            file=self.image_upload(),
+        )
+        self.assertEqual(evidence.scan_status, "pending")
+        response = self.client.get(
+            reverse("trust_v2:evidence-download", args=(dispute_id, evidence.public_id))
+        )
+        self.assertEqual(response.status_code, 404)
+
+    def test_backfill_scanner_rejects_invalid_quarantined_content(self):
+        self.open_dispute()
+        dispute = self.booking.disputes.get()
+        evidence = dispute.evidences.create(
+            uploaded_by=self.client_user,
+            media_type="image",
+            file=SimpleUploadedFile("spoof.png", b"not-an-image", content_type="image/png"),
+        )
+        call_command("scan_pending_media", limit=10, stdout=StringIO(), stderr=StringIO())
+        evidence.refresh_from_db()
+        self.assertEqual(evidence.scan_status, "rejected")
 
     def test_reviews_require_client_completed_booking_and_are_immutable(self):
         url = reverse("trust_v2:review-create")

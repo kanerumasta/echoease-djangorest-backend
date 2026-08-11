@@ -1,8 +1,14 @@
 from decimal import Decimal
 
+from django.urls import reverse
+from django.utils import timezone
 from rest_framework import serializers
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema_field
+
+from media_security.models import MediaScanStatus
+from media_security.services import validate_and_scan
+from media_security.validators import inspect_image, inspect_video
 
 from .models import (
     Artist,
@@ -68,9 +74,51 @@ class ArtistApplicationSubmissionSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Enter a value between 0 and 80.")
         return value
 
+    def validate(self, attrs):
+        for field_name in (
+            "award_image1", "award_image2", "award_image3", "front_id", "back_id",
+        ):
+            if attrs.get(field_name):
+                validate_and_scan(attrs[field_name], inspect_image)
+        for field_name in ("sample_video1", "sample_video2", "sample_video3"):
+            if attrs.get(field_name):
+                validate_and_scan(attrs[field_name], inspect_video)
+        return attrs
+
+    def create(self, validated_data):
+        validated_data["media_scan_status"] = MediaScanStatus.CLEAN
+        validated_data["media_scanned_at"] = timezone.now()
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        media_fields = {
+            "sample_video1", "sample_video2", "sample_video3",
+            "award_image1", "award_image2", "award_image3", "front_id", "back_id",
+        }
+        if media_fields.intersection(validated_data):
+            has_unscanned_existing_media = (
+                instance.media_scan_status != MediaScanStatus.CLEAN
+                and any(
+                    getattr(instance, field_name) and field_name not in validated_data
+                    for field_name in media_fields
+                )
+            )
+            if not has_unscanned_existing_media:
+                validated_data["media_scan_status"] = MediaScanStatus.CLEAN
+                validated_data["media_scanned_at"] = timezone.now()
+        return super().update(instance, validated_data)
+
 
 class ArtistApplicationOwnerSerializer(serializers.ModelSerializer):
     genres = GenreV2Serializer(many=True, read_only=True)
+    sample_video1 = serializers.SerializerMethodField()
+    sample_video2 = serializers.SerializerMethodField()
+    sample_video3 = serializers.SerializerMethodField()
+    award_image1 = serializers.SerializerMethodField()
+    award_image2 = serializers.SerializerMethodField()
+    award_image3 = serializers.SerializerMethodField()
+    front_id = serializers.SerializerMethodField()
+    back_id = serializers.SerializerMethodField()
 
     class Meta:
         model = ArtistApplication
@@ -100,8 +148,38 @@ class ArtistApplicationOwnerSerializer(serializers.ModelSerializer):
             "created",
             "updated",
             "reviewed_at",
+            "media_scan_status",
         )
         read_only_fields = fields
+
+    def _media_url(self, obj, field_name) -> str | None:
+        if obj.media_scan_status != MediaScanStatus.CLEAN or not getattr(obj, field_name):
+            return None
+        return reverse("artists_v2:application-media", args=(obj.public_id, field_name))
+
+    def get_sample_video1(self, obj) -> str | None:
+        return self._media_url(obj, "sample_video1")
+
+    def get_sample_video2(self, obj) -> str | None:
+        return self._media_url(obj, "sample_video2")
+
+    def get_sample_video3(self, obj) -> str | None:
+        return self._media_url(obj, "sample_video3")
+
+    def get_award_image1(self, obj) -> str | None:
+        return self._media_url(obj, "award_image1")
+
+    def get_award_image2(self, obj) -> str | None:
+        return self._media_url(obj, "award_image2")
+
+    def get_award_image3(self, obj) -> str | None:
+        return self._media_url(obj, "award_image3")
+
+    def get_front_id(self, obj) -> str | None:
+        return self._media_url(obj, "front_id")
+
+    def get_back_id(self, obj) -> str | None:
+        return self._media_url(obj, "back_id")
 
 
 class ApplicationApplicantSerializer(serializers.Serializer):
@@ -156,10 +234,17 @@ class RateWriteSerializer(serializers.ModelSerializer):
 
 
 class PortfolioMediaPublicSerializer(serializers.ModelSerializer):
+    file = serializers.SerializerMethodField()
+
     class Meta:
         model = PortfolioItemMedia
-        fields = ("public_id", "media_type", "file", "created_at")
+        fields = ("public_id", "media_type", "file", "scan_status", "created_at")
         read_only_fields = fields
+
+    def get_file(self, obj) -> str | None:
+        if obj.scan_status != MediaScanStatus.CLEAN:
+            return None
+        return reverse("artists_v2:portfolio-media-download", args=(obj.public_id,))
 
 
 class PortfolioItemPublicSerializer(serializers.ModelSerializer):
@@ -201,38 +286,16 @@ class PortfolioMediaUploadSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         uploaded = attrs["file"]
         media_type = attrs["media_type"]
-        content_type = getattr(uploaded, "content_type", "")
-        header = uploaded.read(16)
-        uploaded.seek(0)
         if media_type == "image":
-            if content_type not in {"image/jpeg", "image/png", "image/webp"}:
-                raise serializers.ValidationError({"file": "Use a JPEG, PNG, or WebP image."})
-            signatures = {
-                "image/jpeg": header.startswith(b"\xff\xd8\xff"),
-                "image/png": header.startswith(b"\x89PNG\r\n\x1a\n"),
-                "image/webp": header.startswith(b"RIFF") and header[8:12] == b"WEBP",
-            }
-            if not signatures[content_type]:
-                raise serializers.ValidationError(
-                    {"file": "The uploaded file does not match its declared image type."}
-                )
-            if uploaded.size > 10 * 1024 * 1024:
-                raise serializers.ValidationError({"file": "Images must be 10 MB or smaller."})
+            validate_and_scan(uploaded, inspect_image)
         elif media_type == "video":
-            if content_type not in {"video/mp4", "video/webm"}:
-                raise serializers.ValidationError({"file": "Use an MP4 or WebM video."})
-            is_valid_video = (
-                content_type == "video/mp4" and header[4:8] == b"ftyp"
-            ) or (
-                content_type == "video/webm" and header.startswith(b"\x1aE\xdf\xa3")
-            )
-            if not is_valid_video:
-                raise serializers.ValidationError(
-                    {"file": "The uploaded file does not match its declared video type."}
-                )
-            if uploaded.size > 100 * 1024 * 1024:
-                raise serializers.ValidationError({"file": "Videos must be 100 MB or smaller."})
+            validate_and_scan(uploaded, inspect_video)
         return attrs
+
+    def create(self, validated_data):
+        validated_data["scan_status"] = MediaScanStatus.CLEAN
+        validated_data["scanned_at"] = timezone.now()
+        return super().create(validated_data)
 
 
 class ArtistOwnerPublicSerializer(serializers.Serializer):
@@ -293,6 +356,12 @@ class ArtistUpdateSerializer(serializers.ModelSerializer):
             "award_image2",
             "award_image3",
         )
+
+    def validate(self, attrs):
+        for field_name in ("award_image1", "award_image2", "award_image3"):
+            if attrs.get(field_name):
+                validate_and_scan(attrs[field_name], inspect_image)
+        return attrs
 
 
 class PayoutAccountSerializer(serializers.ModelSerializer):

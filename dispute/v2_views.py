@@ -1,5 +1,4 @@
 from django.db.models import Avg, Count, Q
-from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -11,6 +10,9 @@ from rest_framework.views import APIView
 from artists.models import Artist, PortfolioItem
 from booking.models import Booking
 from identity.authentication import SessionJWTAuthentication
+from media_security.delivery import secure_file_response
+from media_security.models import MediaScanStatus
+from media_security.services import safe_download_name
 from review.models import Review
 from review.services import ReviewDomainError, create_review
 from users.models import UserAccount
@@ -144,11 +146,15 @@ class EvidenceDownloadView(TrustAPIView):
     @extend_schema(responses={(200, "application/octet-stream"): bytes, 404: None})
     def get(self, request, public_id, evidence_id):
         dispute = get_object_or_404(_dispute_queryset(request.user), public_id=public_id)
-        evidence = get_object_or_404(DisputeEvidence, dispute=dispute, public_id=evidence_id)
-        return FileResponse(
-            evidence.file.open("rb"),
-            as_attachment=True,
-            filename=f"evidence-{evidence.public_id}",
+        evidence = get_object_or_404(
+            DisputeEvidence,
+            dispute=dispute,
+            public_id=evidence_id,
+            scan_status=MediaScanStatus.CLEAN,
+        )
+        return secure_file_response(
+            evidence.file,
+            filename=safe_download_name(f"evidence-{evidence.public_id}", evidence.file),
         )
 
 
